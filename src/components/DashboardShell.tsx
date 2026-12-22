@@ -4,7 +4,6 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import {
-  ClipboardList,
   ExternalLink,
   Gavel,
   Image as ImageIcon,
@@ -54,16 +53,15 @@ export default function DashboardShell({
   }
 
   const adminLinks = [
-    { href: '/admin', label: 'Dashboard & Bids', icon: LayoutDashboard, exact: true },
-    { href: '/admin/bids/new', label: 'Create New Bid', icon: PlusCircle, exact: true },
+    { href: '/admin', label: 'Dashboard & Work Orders', icon: LayoutDashboard, exact: true },
+    { href: '/admin/bids/new', label: 'Create New Work Order', icon: PlusCircle, exact: true },
     { href: '/admin/vendors', label: 'Vendors & KYC', icon: Users, exact: false },
     { href: '/admin/cms', label: 'Slider & Projects CMS', icon: ImageIcon, exact: false },
-    { href: '/admin/audit-logs', label: 'Audit Logs', icon: ClipboardList, exact: false },
   ];
 
   const vendorLinks = [
     { href: '/vendor', label: 'Dashboard', icon: LayoutDashboard, exact: true },
-    { href: '/vendor/bids', label: 'Bids & Auctions', icon: Gavel, exact: false },
+    { href: '/vendor/bids', label: 'Work Orders & Auctions', icon: Gavel, exact: false },
     { href: '/vendor/profile', label: 'My Profile & KYC', icon: UserCog, exact: false },
   ];
 

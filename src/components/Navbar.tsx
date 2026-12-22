@@ -167,7 +167,7 @@ export default function Navbar() {
             }`}
           >
             <Gavel className="w-3.5 h-3.5" />
-            All Bids / Tenders
+            Work Orders
           </Link>
 
           <Link
@@ -299,7 +299,7 @@ export default function Navbar() {
             Home
           </Link>
           <Link href="/bids" onClick={() => setMobileOpen(false)} className="block py-1.5 font-medium">
-            All Bids / Tenders
+            Work Orders
           </Link>
           <Link href="/#projects" onClick={() => setMobileOpen(false)} className="block py-1.5 font-medium">
             Completed Projects

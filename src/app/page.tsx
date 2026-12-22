@@ -101,7 +101,7 @@ async function DynamicBidsAndProjects() {
         <div className="flex flex-wrap items-end justify-between gap-4 mb-6">
           <div>
             <h2 className="text-2xl font-extrabold text-[#232021]">
-              Ongoing Bids &amp; Active Tenders
+              Ongoing Work Orders &amp; Active Tenders
             </h2>
             <p className="text-sm text-slate-600 mt-1">
               Live procurement opportunities on NeM (NIMS e-Marketplace)
@@ -116,7 +116,7 @@ async function DynamicBidsAndProjects() {
             href="/bids?status=ONGOING"
             className="text-sm font-semibold text-[#bd171c] hover:underline inline-flex items-center gap-1"
           >
-            View All Ongoing Bids <ArrowRight className="w-4 h-4" />
+            View All Work Orders <ArrowRight className="w-4 h-4" />
           </Link>
         </div>
 

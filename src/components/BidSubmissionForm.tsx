@@ -8,7 +8,6 @@ import {
   Building2,
   Calendar,
   CheckCircle2,
-  ClipboardList,
   ExternalLink,
   FileText,
   FileUp,
@@ -60,18 +59,6 @@ export default function BidSubmissionForm({
   const [docs, setDocs] = useState<{ docName: string; fileReference: string; fileName?: string; isImage?: boolean }[]>([]);
   const [profileKycDocs, setProfileKycDocs] = useState<{ docName: string; fileKey: string; fileUrl: string }[]>([]);
   const [customResponses, setCustomResponses] = useState<Record<string, string>>({});
-
-  // Real-time Bid Proposal & Commercial Details
-  const [offeredBrandModel, setOfferedBrandModel] = useState('');
-  const [countryOfOrigin, setCountryOfOrigin] = useState('India');
-  const [localContentPercent, setLocalContentPercent] = useState('65');
-  const [deliveryDays, setDeliveryDays] = useState('30');
-  const [warrantyMonths, setWarrantyMonths] = useState('24');
-  const [bidValidityDays, setBidValidityDays] = useState('90');
-  const [emdPaymentMode, setEmdPaymentMode] = useState('ONLINE_NEFT_RTGS');
-  const [emdReferenceNo, setEmdReferenceNo] = useState('');
-  const [msmeExemptionClaimed, setMsmeExemptionClaimed] = useState(false);
-  const [technicalProposalSummary, setTechnicalProposalSummary] = useState('');
   const [commercialRemarks, setCommercialRemarks] = useState('');
   const [declarationAccepted, setDeclarationAccepted] = useState(true);
 
@@ -264,16 +251,6 @@ export default function BidSubmissionForm({
         body: JSON.stringify({
           technicalCompliance: [...compliance, ...customCompliance],
           documents: finalDocs,
-          offeredBrandModel,
-          countryOfOrigin,
-          localContentPercent: Number(localContentPercent || 0),
-          deliveryDays: Number(deliveryDays || 30),
-          warrantyMonths: Number(warrantyMonths || 12),
-          bidValidityDays: Number(bidValidityDays || 90),
-          emdPaymentMode,
-          emdReferenceNo,
-          msmeExemptionClaimed,
-          technicalProposalSummary,
           commercialRemarks,
           workPortfolioSummary,
           portfolioLinks: portfolioLinks.filter((l) => l.title.trim() && l.url.trim()),
@@ -304,7 +281,7 @@ export default function BidSubmissionForm({
   }
 
   const backHref = mode === 'dashboard' ? '/vendor/bids' : `/bids/${bidId}`;
-  const backLabel = mode === 'dashboard' ? 'Back to Bids & Auctions' : 'Back to Tender Details';
+  const backLabel = mode === 'dashboard' ? 'Back to Work Orders & Auctions' : 'Back to Work Order Details';
   const containerClass =
     mode === 'dashboard'
       ? 'max-w-6xl mx-auto space-y-6'
@@ -319,7 +296,7 @@ export default function BidSubmissionForm({
           </div>
           <h1 className="text-2xl font-extrabold text-[#232021]">Bid Booked &amp; Sealed Successfully!</h1>
           <p className="text-sm text-slate-600">
-            Tender <strong>{bid.bidNumber}</strong> — Total Quoted Value:{' '}
+            Work Order <strong>{bid.bidNumber}</strong> — Total Quoted Value:{' '}
             <strong className="text-[#bd171c]">
               ₹{submittedReceipt.totalAmount.toLocaleString('en-IN')}
             </strong>
@@ -328,7 +305,7 @@ export default function BidSubmissionForm({
             Receipt ID: <strong>{submittedReceipt.id}</strong>
             {submittedReceipt.provisional && (
               <div className="mt-1 text-amber-700 font-semibold">
-                Status: Provisional (KYC verification pending — Admin will verify before Award).
+                Status: Provisional (KYC verification pending — Admin will verify before assigning Work Order).
               </div>
             )}
           </div>
@@ -343,7 +320,7 @@ export default function BidSubmissionForm({
               href="/vendor/bids"
               className="px-5 py-2.5 rounded-xl bg-[#bd171c] hover:bg-[#991115] text-white text-sm font-semibold"
             >
-              View My Participated Bids
+              View My Participated Work Orders
             </Link>
           </div>
         </div>
@@ -374,7 +351,7 @@ export default function BidSubmissionForm({
             className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-semibold text-slate-700 hover:border-[#bd171c] hover:text-[#bd171c]"
           >
             <FileText className="w-3.5 h-3.5 text-[#bd171c]" />
-            Bid PDF
+            Work Order PDF
           </a>
           {mode === 'dashboard' && (
             <Link
@@ -382,13 +359,13 @@ export default function BidSubmissionForm({
               className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-semibold text-slate-700 hover:border-[#bd171c] hover:text-[#bd171c]"
             >
               <ExternalLink className="w-3.5 h-3.5" />
-              Tender Details
+              Work Order Details
             </Link>
           )}
         </div>
       </div>
 
-      {/* Tender Banner */}
+      {/* Work Order Banner */}
       <div className="bg-[#232021] text-white rounded-2xl p-6 shadow-sm">
         <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
           <div className="flex flex-wrap items-center gap-2">
@@ -433,155 +410,9 @@ export default function BidSubmissionForm({
 
       {/* 2-Column Main Form */}
       <form onSubmit={handleSubmit} className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        {/* Left 8 Columns: Real-time Bid Details, Docs, Portfolio & BOQ */}
+        {/* Left 8 Columns: Clean Ordered 3 Steps */}
         <div className="lg:col-span-8 space-y-6">
-          {/* 1. Technical & Commercial Proposal Details */}
-          <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-5">
-            <div className="flex items-center gap-2.5 border-b border-slate-100 pb-3">
-              <div className="w-8 h-8 rounded-lg bg-red-50 text-[#bd171c] flex items-center justify-center">
-                <ClipboardList className="w-4 h-4" />
-              </div>
-              <div>
-                <h2 className="text-sm font-bold text-[#232021]">
-                  Step 1 — Technical Proposal &amp; Commercial Offer Details
-                </h2>
-                <p className="text-[11px] text-slate-500">
-                  Provide offered brand/model, delivery timeline, warranty, Make in India &amp; EMD details
-                </p>
-              </div>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div className="sm:col-span-2">
-                <label className="block text-xs font-semibold text-slate-700 mb-1">
-                  Offered Make / Brand &amp; Model / Service Scope *
-                </label>
-                <input
-                  required
-                  value={offeredBrandModel}
-                  onChange={(e) => setOfferedBrandModel(e.target.value)}
-                  placeholder="e.g. Hikvision DS-2CD2143G2-I 4MP / Turnkey Civil & MEP Package"
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs focus:outline-none focus:ring-1 focus:ring-[#bd171c]"
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">
-                  Country of Origin
-                </label>
-                <input
-                  value={countryOfOrigin}
-                  onChange={(e) => setCountryOfOrigin(e.target.value)}
-                  placeholder="e.g. India"
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs focus:outline-none focus:ring-1 focus:ring-[#bd171c]"
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">
-                  Local Content / Make in India (%)
-                </label>
-                <input
-                  type="number"
-                  min={0}
-                  max={100}
-                  value={localContentPercent}
-                  onChange={(e) => setLocalContentPercent(e.target.value)}
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs focus:outline-none focus:ring-1 focus:ring-[#bd171c]"
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">
-                  Proposed Delivery / Completion (Days) *
-                </label>
-                <input
-                  type="number"
-                  required
-                  min={1}
-                  value={deliveryDays}
-                  onChange={(e) => setDeliveryDays(e.target.value)}
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs focus:outline-none focus:ring-1 focus:ring-[#bd171c]"
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">
-                  Warranty / DLP Offered (Months)
-                </label>
-                <input
-                  type="number"
-                  min={0}
-                  value={warrantyMonths}
-                  onChange={(e) => setWarrantyMonths(e.target.value)}
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs focus:outline-none focus:ring-1 focus:ring-[#bd171c]"
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">
-                  Bid Validity Offered (Days)
-                </label>
-                <select
-                  value={bidValidityDays}
-                  onChange={(e) => setBidValidityDays(e.target.value)}
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs bg-white focus:outline-none focus:ring-1 focus:ring-[#bd171c]"
-                >
-                  <option value="60">60 Days</option>
-                  <option value="90">90 Days (Standard)</option>
-                  <option value="120">120 Days</option>
-                  <option value="180">180 Days</option>
-                </select>
-              </div>
-
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">
-                  EMD Payment / Exemption Mode
-                </label>
-                <select
-                  value={emdPaymentMode}
-                  onChange={(e) => {
-                    setEmdPaymentMode(e.target.value);
-                    setMsmeExemptionClaimed(e.target.value === 'MSME_EXEMPTION');
-                  }}
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs bg-white focus:outline-none focus:ring-1 focus:ring-[#bd171c]"
-                >
-                  <option value="ONLINE_NEFT_RTGS">Online / NEFT / RTGS</option>
-                  <option value="BANK_GUARANTEE">Bank Guarantee (BG / e-PBG)</option>
-                  <option value="MSME_EXEMPTION">MSME / Udyam / Startup Exemption</option>
-                  <option value="NOT_APPLICABLE">Not Applicable</option>
-                </select>
-              </div>
-
-              <div className="sm:col-span-2">
-                <label className="block text-xs font-semibold text-slate-700 mb-1">
-                  EMD Reference / UTR / BG / Udyam Certificate No.
-                </label>
-                <input
-                  value={emdReferenceNo}
-                  onChange={(e) => setEmdReferenceNo(e.target.value)}
-                  placeholder="e.g. UTR1234567890 or UDYAM-RJ-17-0012345"
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs focus:outline-none focus:ring-1 focus:ring-[#bd171c]"
-                />
-              </div>
-
-              <div className="sm:col-span-2">
-                <label className="block text-xs font-semibold text-slate-700 mb-1">
-                  Technical Proposal &amp; Execution Summary *
-                </label>
-                <textarea
-                  required
-                  rows={3}
-                  value={technicalProposalSummary}
-                  onChange={(e) => setTechnicalProposalSummary(e.target.value)}
-                  placeholder="Summarize your technical approach, installation plan, manpower/service SLA, and compliance with NIMS Hospital standards..."
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs focus:outline-none focus:ring-1 focus:ring-[#bd171c]"
-                />
-              </div>
-            </div>
-          </div>
-
-          {/* 2. Envelope 1: Supporting Documents & Custom Criteria */}
+          {/* STEP 1: Supporting Documents & Eligibility Proofs */}
           <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-5">
             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-3">
               <div className="flex items-center gap-2.5">
@@ -590,7 +421,7 @@ export default function BidSubmissionForm({
                 </div>
                 <div>
                   <h2 className="text-sm font-bold text-[#232021]">
-                    Step 2 — Supporting Documents &amp; Eligibility Proofs
+                    Step 1 — Supporting Documents &amp; Eligibility Proofs
                   </h2>
                   <p className="text-[11px] text-slate-500">
                     Reuse docs from your Profile KYC in 1 click or upload new PDFs / images
@@ -723,7 +554,7 @@ export default function BidSubmissionForm({
             {bid.customFields && bid.customFields.length > 0 && (
               <div className="space-y-3 pt-2 border-t border-slate-100">
                 <div className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
-                  Additional Tender Criteria
+                  Additional Criteria
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   {bid.customFields.map((cf, i) => (
@@ -762,7 +593,7 @@ export default function BidSubmissionForm({
             )}
           </div>
 
-          {/* 3. Work Portfolio, Links & Credentials */}
+          {/* STEP 2: Work Portfolio, Links & Credentials */}
           <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-5">
             <div className="flex items-center gap-2.5 border-b border-slate-100 pb-3">
               <div className="w-8 h-8 rounded-lg bg-slate-100 text-[#232021] flex items-center justify-center">
@@ -770,7 +601,7 @@ export default function BidSubmissionForm({
               </div>
               <div>
                 <h2 className="text-sm font-bold text-[#232021]">
-                  Step 3 — Work Portfolio, Certificates &amp; Showcase (Optional)
+                  Step 2 — Work Portfolio, Certificates &amp; Showcase (Optional)
                 </h2>
                 <p className="text-[11px] text-slate-500">
                   Showcase past projects, ISO/OEM certificates, site photos, or reference links
@@ -933,7 +764,7 @@ export default function BidSubmissionForm({
             </div>
           </div>
 
-          {/* 4. Envelope 2: Financial BOQ */}
+          {/* STEP 3: Sealed Financial Quote (BOQ) */}
           <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-5">
             <div className="flex items-center justify-between gap-2 border-b border-slate-100 pb-3">
               <div className="flex items-center gap-2.5">
@@ -942,10 +773,10 @@ export default function BidSubmissionForm({
                 </div>
                 <div>
                   <h2 className="text-sm font-bold text-[#232021]">
-                    Step 4 — Sealed Financial Quote (BOQ)
+                    Step 3 — Sealed Financial Quote (BOQ)
                   </h2>
                   <p className="text-[11px] text-slate-500">
-                    Encrypted until Technical Evaluation &amp; Financial Opening
+                    Enter item-wise rates or total quote with applicable GST
                   </p>
                 </div>
               </div>
@@ -1048,26 +879,6 @@ export default function BidSubmissionForm({
             </h3>
 
             <div className="space-y-2 text-xs">
-              <div className="flex justify-between gap-2 text-slate-600">
-                <span>Brand / Model</span>
-                <strong className="text-slate-900 text-right truncate max-w-[160px]">
-                  {offeredBrandModel || '—'}
-                </strong>
-              </div>
-              <div className="flex justify-between text-slate-600">
-                <span>Delivery / Warranty</span>
-                <strong className="text-slate-900">
-                  {deliveryDays || 0}d / {warrantyMonths || 0}m
-                </strong>
-              </div>
-              <div className="flex justify-between text-slate-600">
-                <span>Local Content ({countryOfOrigin || 'India'})</span>
-                <strong className="text-slate-900">{localContentPercent || 0}%</strong>
-              </div>
-              <div className="flex justify-between text-slate-600">
-                <span>EMD Mode</span>
-                <strong className="text-slate-900">{emdPaymentMode.replace(/_/g, ' ')}</strong>
-              </div>
               <div className="flex justify-between text-slate-600">
                 <span>Documents Attached</span>
                 <strong className="text-slate-900">
@@ -1109,7 +920,7 @@ export default function BidSubmissionForm({
                 className="mt-0.5 accent-[#bd171c]"
               />
               <span>
-                I declare all technical details, documents &amp; quoted prices are binding for {bidValidityDays} days.
+                I declare all uploaded documents &amp; quoted prices are binding for NIMS Hospital Jaipur.
               </span>
             </label>
 
@@ -1123,11 +934,11 @@ export default function BidSubmissionForm({
               ) : (
                 <Lock className="w-4 h-4" />
               )}
-              {submitting ? 'Booking & Sealing Bid...' : 'Book & Seal Two-Envelope Bid'}
+              {submitting ? 'Booking & Sealing Bid...' : 'Book & Seal Bid'}
             </button>
 
             <p className="text-[11px] text-slate-400 text-center leading-relaxed">
-              Your financial quote remains encrypted until NIMS Technical Evaluation completes.
+              Your financial quote remains encrypted until NIMS evaluation.
             </p>
           </div>
         </div>

@@ -8,7 +8,6 @@ import {
   Award,
   Briefcase,
   CheckCircle2,
-  ClipboardList,
   Clock,
   ExternalLink,
   FileText,
@@ -292,111 +291,17 @@ export default function AdminSubmissionDetailPage() {
                 onClick={() => setAwardOpen(true)}
                 className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#bd171c] hover:bg-[#991115] text-white text-xs font-bold cursor-pointer"
               >
-                <Award className="w-3.5 h-3.5" /> Award Contract
+                <Award className="w-3.5 h-3.5" /> Assign Work Order
               </button>
             )}
         </div>
       </div>
 
-      {/* STEP 1: Proposal & Commercial Offer */}
-      <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-4">
-        <h2 className="text-sm font-extrabold text-[#232021] flex items-center gap-2 border-b border-slate-100 pb-3">
-          <ClipboardList className="w-4 h-4 text-[#bd171c]" />
-          Step 1 — Technical Proposal &amp; Commercial Offer Details
-        </h2>
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
-          <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 col-span-2">
-            <div className="text-[11px] text-slate-500">Offered Make / Brand &amp; Model</div>
-            <div className="font-bold text-slate-900 mt-0.5">
-              {sub.offeredBrandModel || 'Not specified'}
-            </div>
-          </div>
-          <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200">
-            <div className="text-[11px] text-slate-500">Country of Origin / Local Content</div>
-            <div className="font-bold text-slate-900 mt-0.5">
-              {sub.countryOfOrigin || 'India'} ({sub.localContentPercent ?? 50}%)
-            </div>
-          </div>
-          <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200">
-            <div className="text-[11px] text-slate-500">Proposed Delivery / Warranty</div>
-            <div className="font-bold text-slate-900 mt-0.5">
-              {sub.deliveryDays ?? 30} Days / {sub.warrantyMonths ?? 12} Months
-            </div>
-          </div>
-          <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200">
-            <div className="text-[11px] text-slate-500">Bid Validity Offered</div>
-            <div className="font-bold text-slate-900 mt-0.5">
-              {sub.bidValidityDays ?? 90} Days
-            </div>
-          </div>
-          <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200">
-            <div className="text-[11px] text-slate-500">EMD Payment Mode</div>
-            <div className="font-bold text-slate-900 mt-0.5">
-              {(sub.emdPaymentMode || 'ONLINE_NEFT_RTGS').replace(/_/g, ' ')}
-              {sub.msmeExemptionClaimed ? ' (MSME Exempt)' : ''}
-            </div>
-          </div>
-          <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 col-span-2">
-            <div className="text-[11px] text-slate-500">EMD Reference / UTR / BG / Udyam No.</div>
-            <div className="font-bold text-slate-900 mt-0.5">
-              {sub.emdReferenceNo || 'Not provided'}
-            </div>
-          </div>
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
-          <div className="p-4 rounded-xl bg-slate-50 border border-slate-200">
-            <div className="text-[11px] font-bold text-slate-500 mb-1">Technical Proposal &amp; Execution Summary</div>
-            <p className="text-slate-800 whitespace-pre-line">
-              {sub.technicalProposalSummary || 'No summary provided.'}
-            </p>
-          </div>
-          <div className="p-4 rounded-xl bg-slate-50 border border-slate-200">
-            <div className="text-[11px] font-bold text-slate-500 mb-1">Commercial / Freight &amp; Installation Remarks</div>
-            <p className="text-slate-800">
-              {sub.commercialRemarks || 'Standard FOR NIMS Hospital Jaipur terms.'}
-            </p>
-          </div>
-        </div>
-
-        {sub.technicalCompliance && sub.technicalCompliance.length > 0 && (
-          <div className="space-y-2 pt-1">
-            <div className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
-              Item Compliance &amp; Additional Criteria Responses
-            </div>
-            <div className="overflow-x-auto border border-slate-200 rounded-xl">
-              <table className="w-full text-left text-xs">
-                <thead className="bg-slate-50 text-slate-500 uppercase">
-                  <tr>
-                    <th className="px-4 py-2 font-semibold">Item / Criterion</th>
-                    <th className="px-4 py-2 font-semibold">Status</th>
-                    <th className="px-4 py-2 font-semibold">Vendor Response / Remarks</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100">
-                  {sub.technicalCompliance.map((tc, i) => (
-                    <tr key={i}>
-                      <td className="px-4 py-2 font-semibold text-slate-900">{tc.itemName}</td>
-                      <td className="px-4 py-2">
-                        <span className={`px-2 py-0.5 rounded text-[11px] font-bold ${tc.complied ? 'bg-emerald-50 text-emerald-700' : 'bg-red-50 text-red-700'}`}>
-                          {tc.complied ? 'Complied' : 'Deviation'}
-                        </span>
-                      </td>
-                      <td className="px-4 py-2 text-slate-600">{tc.remarks || '—'}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </div>
-        )}
-      </div>
-
-      {/* STEP 2: Supporting Documents & KYC Proofs */}
+      {/* STEP 1: Supporting Documents & KYC Proofs */}
       <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-4">
         <h2 className="text-sm font-extrabold text-[#232021] flex items-center gap-2 border-b border-slate-100 pb-3">
           <ShieldCheck className="w-4 h-4 text-[#bd171c]" />
-          Step 2 — Supporting Documents &amp; Eligibility Proofs ({sub.documents.length})
+          Step 1 — Supporting Documents &amp; Eligibility Proofs ({sub.documents.length})
         </h2>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           {sub.documents.map((d, i) => {
@@ -464,7 +369,7 @@ export default function AdminSubmissionDetailPage() {
       <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-4">
         <h2 className="text-sm font-extrabold text-[#232021] flex items-center gap-2 border-b border-slate-100 pb-3">
           <Briefcase className="w-4 h-4 text-[#bd171c]" />
-          Step 3 — Work Portfolio, Photos &amp; Reference Links
+          Step 2 — Work Portfolio, Photos &amp; Reference Links
         </h2>
 
         <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 text-xs">
@@ -531,7 +436,7 @@ export default function AdminSubmissionDetailPage() {
       <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-4">
         <h2 className="text-sm font-extrabold text-[#232021] flex items-center gap-2 border-b border-slate-100 pb-3">
           <IndianRupee className="w-4 h-4 text-[#bd171c]" />
-          Step 4 — Financial Quote &amp; BOQ Breakup
+          Step 3 — Financial Quote &amp; BOQ Breakup
         </h2>
         {sub.totalAmount === null ? (
           <div className="p-4 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-900 flex items-center gap-2 font-semibold">

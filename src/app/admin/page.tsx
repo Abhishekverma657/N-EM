@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
-import { ClipboardList, PlusCircle, ShieldCheck, Users } from 'lucide-react';
+import { PlusCircle, ShieldCheck, Users } from 'lucide-react';
 import { BidStatusBadge } from '@/components/StatusBadge';
 import { TableShimmer } from '@/components/Shimmer';
 
@@ -50,7 +50,7 @@ export default function AdminDashboardPage() {
             NIMS Super Admin Console
           </h1>
           <p className="text-xs text-slate-300 mt-1">
-            Create tenders, verify vendor KYC, evaluate two-envelope bids, and award contracts
+            Create work orders, verify vendor KYC, evaluate submitted bids, and award contracts
           </p>
         </div>
         <div className="flex flex-wrap gap-2.5">
@@ -62,18 +62,11 @@ export default function AdminDashboardPage() {
             Vendors &amp; KYC ({pendingVendors} Pending)
           </Link>
           <Link
-            href="/admin/audit-logs"
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-semibold transition"
-          >
-            <ClipboardList className="w-4 h-4 text-[#e5b64a]" />
-            Audit Logs
-          </Link>
-          <Link
             href="/admin/bids/new"
             className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#bd171c] hover:bg-[#991115] text-white text-xs font-bold transition"
           >
             <PlusCircle className="w-4 h-4" />
-            Create New Bid
+            Create New Work Order
           </Link>
         </div>
       </div>
@@ -81,11 +74,11 @@ export default function AdminDashboardPage() {
       {/* Stats */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         <div className="bg-white rounded-2xl border border-slate-200 p-5">
-          <div className="text-xs text-slate-500">Total Tenders</div>
+          <div className="text-xs text-slate-500">Total Work Orders</div>
           <div className="text-2xl font-extrabold text-[#232021] mt-1">{bids.length}</div>
         </div>
         <div className="bg-white rounded-2xl border border-slate-200 p-5">
-          <div className="text-xs text-slate-500">Live Bids / RA</div>
+          <div className="text-xs text-slate-500">Live Work Orders / RA</div>
           <div className="text-2xl font-extrabold text-emerald-600 mt-1">{liveCount}</div>
         </div>
         <div className="bg-white rounded-2xl border border-slate-200 p-5">
@@ -93,14 +86,14 @@ export default function AdminDashboardPage() {
           <div className="text-2xl font-extrabold text-amber-600 mt-1">{pendingVendors}</div>
         </div>
         <div className="bg-white rounded-2xl border border-slate-200 p-5">
-          <div className="text-xs text-slate-500">Awarded Contracts</div>
+          <div className="text-xs text-slate-500">Assigned Work Orders</div>
           <div className="text-2xl font-extrabold text-[#bd171c] mt-1">{awardedCount}</div>
         </div>
       </div>
 
-      {/* Bids Management Table */}
+      {/* Work Orders Management Table */}
       <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
-        <h2 className="text-lg font-bold text-[#232021] mb-4">All Procurement Bids</h2>
+        <h2 className="text-lg font-bold text-[#232021] mb-4">All Work Orders</h2>
         {loading ? (
           <TableShimmer rows={5} cols={5} />
         ) : (
@@ -108,7 +101,7 @@ export default function AdminDashboardPage() {
             <table className="w-full text-sm text-left border-collapse">
               <thead>
                 <tr className="bg-slate-50 border-y border-slate-200 text-xs uppercase text-slate-500">
-                  <th className="py-3 px-3">Bid No.</th>
+                  <th className="py-3 px-3">Work Order No.</th>
                   <th className="py-3 px-3">Title &amp; Dept</th>
                   <th className="py-3 px-3">Type</th>
                   <th className="py-3 px-3">End Date</th>
@@ -138,7 +131,7 @@ export default function AdminDashboardPage() {
                         href={`/admin/bids/${b._id}/edit`}
                         className="inline-block px-3 py-1.5 rounded-lg border border-slate-300 text-slate-700 hover:bg-slate-100 text-xs font-semibold transition"
                       >
-                        Edit Bid
+                        Edit Work Order
                       </Link>
                       <Link
                         href={`/admin/bids/${b._id}`}

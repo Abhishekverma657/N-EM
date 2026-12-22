@@ -105,7 +105,7 @@ export default function VendorDashboardPage() {
             className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#bd171c] hover:bg-[#991115] text-white text-xs font-bold"
           >
             <Gavel className="w-3.5 h-3.5" />
-            Participate in Bids
+            Browse Work Orders
           </Link>
           <Link
             href="/vendor/profile"
@@ -142,7 +142,7 @@ export default function VendorDashboardPage() {
         <div className="bg-white rounded-2xl border border-slate-200 p-5">
           <div className="text-xs text-slate-500 flex items-center gap-1.5">
             <Timer className="w-3.5 h-3.5 text-emerald-600" />
-            Live Bids Open
+            Live Work Orders
           </div>
           <div className="text-2xl font-extrabold text-emerald-600 mt-1">{liveBids.length}</div>
         </div>
@@ -156,7 +156,7 @@ export default function VendorDashboardPage() {
         <div className="bg-white rounded-2xl border border-slate-200 p-5">
           <div className="text-xs text-slate-500 flex items-center gap-1.5">
             <Award className="w-3.5 h-3.5 text-[#e5b64a]" />
-            Contracts Won
+            Assigned Work Orders
           </div>
           <div className="text-2xl font-extrabold text-[#bd171c] mt-1">{awardedSubs.length}</div>
         </div>
@@ -183,9 +183,9 @@ export default function VendorDashboardPage() {
             </div>
             <ArrowRight className="w-4 h-4 text-slate-400 group-hover:text-[#bd171c]" />
           </div>
-          <div className="text-sm font-bold text-[#232021] mt-3">Bids &amp; Reverse Auctions</div>
+          <div className="text-sm font-bold text-[#232021] mt-3">Work Orders &amp; Reverse Auctions</div>
           <p className="text-xs text-slate-500 mt-1">
-            View live tenders, submit quotes, and enter Reverse Auction rooms.
+            View live work orders, submit your bid/quote, and enter Reverse Auction rooms.
           </p>
         </Link>
 
@@ -199,9 +199,9 @@ export default function VendorDashboardPage() {
             </div>
             <ArrowRight className="w-4 h-4 text-slate-400 group-hover:text-[#bd171c]" />
           </div>
-          <div className="text-sm font-bold text-[#232021] mt-3">Public Bid Directory</div>
+          <div className="text-sm font-bold text-[#232021] mt-3">Public Work Order Directory</div>
           <p className="text-xs text-slate-500 mt-1">
-            Browse all NIMS tenders with category &amp; GeM-style filters.
+            Browse all NIMS work orders with category &amp; GeM-style filters.
           </p>
         </Link>
 
@@ -226,7 +226,7 @@ export default function VendorDashboardPage() {
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden">
           <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
-            <h2 className="text-sm font-bold text-[#232021]">Recent Live Tenders</h2>
+            <h2 className="text-sm font-bold text-[#232021]">Recent Live Work Orders</h2>
             <Link href="/vendor/bids" className="text-xs font-bold text-[#bd171c] hover:underline">
               View All →
             </Link>

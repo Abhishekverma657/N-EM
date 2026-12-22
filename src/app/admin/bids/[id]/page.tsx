@@ -242,7 +242,7 @@ export default function AdminBidEvaluationPage() {
               href={`/admin/bids/${bid._id}/edit`}
               className="px-3 py-1.5 rounded-lg bg-[#232021] text-white text-xs font-semibold hover:bg-[#bd171c] transition"
             >
-              Edit Bid
+              Edit Work Order
             </Link>
             <a
               href={`/bids/${bid._id}/document`}
@@ -250,7 +250,7 @@ export default function AdminBidEvaluationPage() {
               rel="noreferrer"
               className="px-3 py-1.5 rounded-lg border border-slate-300 text-xs font-semibold text-slate-700 hover:bg-slate-50"
             >
-              Bid PDF ↗
+              Work Order PDF ↗
             </a>
             {bid.status === 'AWARDED' && (
               <a
@@ -329,7 +329,7 @@ export default function AdminBidEvaluationPage() {
               onClick={() => setCancelModalOpen(true)}
               className="px-4 py-2 rounded-xl border border-red-300 text-red-700 hover:bg-red-50 text-xs font-semibold cursor-pointer"
             >
-              Cancel Bid
+              Cancel Work Order
             </button>
           )}
         </div>
@@ -397,7 +397,7 @@ export default function AdminBidEvaluationPage() {
                   { key: 'SUBMITTED_PROVISIONAL', label: 'Provisional' },
                   { key: 'TECH_QUALIFIED', label: 'Tech Qualified' },
                   { key: 'TECH_DISQUALIFIED', label: 'Disqualified' },
-                  { key: 'AWARDED', label: 'Awarded' },
+                  { key: 'AWARDED', label: 'Assigned' },
                 ].map((f) => (
                   <button
                     key={f.key}
@@ -597,7 +597,7 @@ export default function AdminBidEvaluationPage() {
                                 onClick={() => setAwardTarget(sub)}
                                 className="inline-flex items-center gap-1 px-3 py-1 rounded-lg bg-[#bd171c] hover:bg-[#991115] text-white font-bold cursor-pointer"
                               >
-                                <Award className="w-3 h-3" /> Award Contract
+                                <Award className="w-3 h-3" /> Assign Work Order
                               </button>
                             )}
                         </div>
@@ -652,7 +652,7 @@ export default function AdminBidEvaluationPage() {
               </div>
               <div>
                 <label className="block text-[11px] font-semibold text-slate-600 mb-1">
-                  Bid Status
+                  Work Order Status
                 </label>
                 <select
                   value={editStatus}

@@ -104,7 +104,7 @@ function BidsDirectoryContent() {
         {/* GeM BidPlus Style Top Search Bar */}
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div className="flex items-center gap-3">
-            <h1 className="text-xl sm:text-2xl font-extrabold text-[#232021]">Bid Listing</h1>
+            <h1 className="text-xl sm:text-2xl font-extrabold text-[#232021]">Work Order Directory</h1>
             {mode === 'demo' && (
               <span className="px-2.5 py-0.5 rounded bg-amber-100 text-amber-800 text-[11px] font-bold">
                 Demo Preview
@@ -125,7 +125,7 @@ function BidsDirectoryContent() {
               type="text"
               value={q}
               onChange={(e) => setQ(e.target.value)}
-              placeholder="Enter Keyword (Bid No., MRI, Building...)"
+              placeholder="Enter Keyword (Work Order No., MRI, Building...)"
               className="flex-1 px-3.5 py-2.5 border border-slate-300 bg-white text-sm focus:outline-none focus:ring-1 focus:ring-[#bd171c]"
             />
             <button

@@ -224,7 +224,7 @@ export default function VendorBidDetailPage() {
             <div className="flex items-center gap-2">
               <Award className="w-4 h-4 text-emerald-700 shrink-0" />
               <span>
-                Contract Awarded to <strong>{bid.awardedVendorName}</strong> at{' '}
+                Work Order Assigned to <strong>{bid.awardedVendorName}</strong> at{' '}
                 <strong>₹{(bid.awardedAmount || 0).toLocaleString('en-IN')}</strong>
               </span>
             </div>

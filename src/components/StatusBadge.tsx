@@ -14,7 +14,7 @@ export function BidStatusBadge({ status }: { status: string }) {
     RA_LIVE: 'Reverse Auction Live',
     TECH_EVALUATION: 'Technical Evaluation',
     FIN_EVALUATION: 'Financial Evaluation',
-    AWARDED: 'Bid Awarded',
+    AWARDED: 'Work Order Assigned',
     CANCELLED: 'Cancelled',
     DRAFT: 'Draft',
   };

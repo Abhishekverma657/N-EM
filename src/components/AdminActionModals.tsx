@@ -104,7 +104,7 @@ export function AwardContractModal({
               <Award className="w-4 h-4 text-white" />
             </div>
             <div>
-              <h3 className="text-sm font-extrabold">Confirm Contract Award</h3>
+              <h3 className="text-sm font-extrabold">Confirm Work Order Assignment</h3>
               <p className="text-[11px] text-slate-300">{bidNumber}</p>
             </div>
           </div>
@@ -137,7 +137,7 @@ export function AwardContractModal({
 
           <div>
             <label className="block text-xs font-bold text-slate-700 mb-1.5">
-              Final Approved / Negotiated Contract Price (₹) *
+              Final Approved / Negotiated Price (₹) *
             </label>
             <input
               type="number"
@@ -148,7 +148,7 @@ export function AwardContractModal({
               className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-bold text-[#bd171c] focus:outline-none focus:ring-2 focus:ring-[#bd171c]/30 focus:border-[#bd171c]"
             />
             <p className="text-[11px] text-slate-500 mt-1.5 leading-relaxed">
-              Keep the vendor&apos;s quoted price as-is, or enter a lower mutually negotiated price before issuing the final Contract Award.
+              Keep the vendor&apos;s quoted price as-is, or enter a lower mutually negotiated price before assigning this Work Order.
             </p>
           </div>
 
@@ -165,7 +165,7 @@ export function AwardContractModal({
               className="inline-flex items-center gap-1.5 px-5 py-2 rounded-xl bg-[#bd171c] hover:bg-[#991115] text-white text-xs font-bold cursor-pointer shadow-sm"
             >
               <Award className="w-3.5 h-3.5" />
-              Confirm &amp; Award Contract
+              Confirm &amp; Assign Work Order
             </button>
           </div>
         </form>
