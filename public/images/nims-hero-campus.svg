@@ -1,0 +1,88 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 480" fill="none">
+  <defs>
+    <linearGradient id="bgGrad" x1="0" y1="0" x2="720" y2="480" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#fff5f5"/>
+      <stop offset="100%" stop-color="#f8fafc"/>
+    </linearGradient>
+    <linearGradient id="crimsonGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#bd171c"/>
+      <stop offset="100%" stop-color="#8f1014"/>
+    </linearGradient>
+  </defs>
+  <rect width="720" height="480" rx="28" fill="url(#bgGrad)"/>
+  <circle cx="610" cy="88" r="95" fill="#e5b64a" fill-opacity="0.16"/>
+  <circle cx="110" cy="400" r="110" fill="#bd171c" fill-opacity="0.08"/>
+
+  <!-- Hospital Main Building -->
+  <rect x="130" y="135" width="460" height="255" rx="16" fill="#ffffff" stroke="#e2e8f0" stroke-width="2"/>
+  <rect x="275" y="75" width="170" height="315" rx="14" fill="#ffffff" stroke="#cbd5e1" stroke-width="2"/>
+  <rect x="275" y="75" width="170" height="36" rx="14" fill="url(#crimsonGrad)"/>
+  <rect x="275" y="98" width="170" height="13" fill="url(#crimsonGrad)"/>
+
+  <!-- Medical Cross -->
+  <circle cx="360" cy="54" r="24" fill="#bd171c"/>
+  <path d="M360 42v24M348 54h24" stroke="#ffffff" stroke-width="5" stroke-linecap="round"/>
+
+  <!-- Windows Grid Left Wing -->
+  <g fill="#f1f5f9" stroke="#cbd5e1" stroke-width="1.2">
+    <rect x="155" y="165" width="38" height="28" rx="4"/>
+    <rect x="210" y="165" width="38" height="28" rx="4"/>
+    <rect x="155" y="210" width="38" height="28" rx="4"/>
+    <rect x="210" y="210" width="38" height="28" rx="4"/>
+    <rect x="155" y="255" width="38" height="28" rx="4"/>
+    <rect x="210" y="255" width="38" height="28" rx="4"/>
+    <rect x="155" y="300" width="38" height="28" rx="4"/>
+    <rect x="210" y="300" width="38" height="28" rx="4"/>
+  </g>
+
+  <!-- Windows Grid Right Wing -->
+  <g fill="#f1f5f9" stroke="#cbd5e1" stroke-width="1.2">
+    <rect x="472" y="165" width="38" height="28" rx="4"/>
+    <rect x="527" y="165" width="38" height="28" rx="4"/>
+    <rect x="472" y="210" width="38" height="28" rx="4"/>
+    <rect x="527" y="210" width="38" height="28" rx="4"/>
+    <rect x="472" y="255" width="38" height="28" rx="4"/>
+    <rect x="527" y="255" width="38" height="28" rx="4"/>
+    <rect x="472" y="300" width="38" height="28" rx="4"/>
+    <rect x="527" y="300" width="38" height="28" rx="4"/>
+  </g>
+
+  <!-- Center Tower Windows -->
+  <g fill="#fee2e2" stroke="#fca5a5" stroke-width="1.2">
+    <rect x="298" y="132" width="52" height="30" rx="5"/>
+    <rect x="370" y="132" width="52" height="30" rx="5"/>
+    <rect x="298" y="178" width="52" height="30" rx="5"/>
+    <rect x="370" y="178" width="52" height="30" rx="5"/>
+    <rect x="298" y="224" width="52" height="30" rx="5"/>
+    <rect x="370" y="224" width="52" height="30" rx="5"/>
+  </g>
+
+  <!-- Entrance Canopy -->
+  <rect x="305" y="315" width="110" height="75" rx="8" fill="#232021"/>
+  <rect x="322" y="330" width="76" height="60" rx="4" fill="#334155"/>
+  <rect x="290" y="304" width="140" height="14" rx="7" fill="#bd171c"/>
+
+  <!-- Floating Digital Tender Card Left -->
+  <g filter="drop-shadow(0 12px 24px rgba(15,23,42,0.12))">
+    <rect x="38" y="84" width="186" height="106" rx="14" fill="#ffffff" stroke="#e2e8f0" stroke-width="1.5"/>
+    <rect x="54" y="102" width="68" height="18" rx="9" fill="#dcfce7"/>
+    <text x="64" y="114" font-family="Roboto, sans-serif" font-weight="700" font-size="9" fill="#16a34a">LIVE TENDER</text>
+    <text x="54" y="140" font-family="Plus Jakarta Sans, sans-serif" font-weight="700" font-size="13" fill="#0f172a">1.5T MRI System</text>
+    <text x="54" y="158" font-family="Roboto, sans-serif" font-size="10.5" fill="#64748b">NIMS/2026/BID/001</text>
+    <rect x="54" y="168" width="154" height="6" rx="3" fill="#f1f5f9"/>
+    <rect x="54" y="168" width="108" height="6" rx="3" fill="#bd171c"/>
+  </g>
+
+  <!-- Floating Reverse Auction Card Right -->
+  <g filter="drop-shadow(0 12px 24px rgba(15,23,42,0.12))">
+    <rect x="492" y="250" width="194" height="112" rx="14" fill="#232021"/>
+    <rect x="508" y="268" width="84" height="18" rx="9" fill="#e5b64a"/>
+    <text x="518" y="280" font-family="Roboto, sans-serif" font-weight="700" font-size="9" fill="#232021">L1 VERIFIED</text>
+    <text x="508" y="308" font-family="Plus Jakarta Sans, sans-serif" font-weight="700" font-size="13" fill="#ffffff">Two-Envelope + RA</text>
+    <text x="508" y="328" font-family="Roboto, sans-serif" font-size="10.5" fill="#cbd5e1">Encrypted Financial Bids</text>
+    <text x="508" y="346" font-family="Roboto, sans-serif" font-weight="700" font-size="11" fill="#10b981">100% Transparent Audit</text>
+  </g>
+
+  <!-- Ground -->
+  <rect x="70" y="390" width="580" height="8" rx="4" fill="#cbd5e1"/>
+</svg>
