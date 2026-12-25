@@ -9,7 +9,7 @@ export const DEFAULT_SLIDES = [
     title: 'Transparent Digital Bidding & Reverse Auction Portal',
     subtitle:
       'Procure medical equipment, civil building construction, MEP/HVAC, pharma & hospital services for NIMS 2,400+ Bed Super Speciality Hospital.',
-    imageUrl: '/images/nims-hero-campus.svg',
+    imageUrl: '/images/nims-hero-ra.jpg',
     ctaLabel: 'Browse Live Tenders',
     ctaHref: '/bids?status=ONGOING',
   },
@@ -18,8 +18,8 @@ export const DEFAULT_SLIDES = [
     title: 'Register & Book Bids Even While KYC is Pending',
     subtitle:
       'Submit sealed Two-Envelope bids (Technical + Financial) directly from the website with secure document storage.',
-    imageUrl: '/images/nims-procurement-flow.svg',
-    ctaLabel: 'Vendor Quick Signup',
+    imageUrl: '/images/nims-hero-marketplace.jpg',
+    ctaLabel: 'Vendor Registration',
     ctaHref: '/register',
   },
   {
@@ -27,7 +27,7 @@ export const DEFAULT_SLIDES = [
     title: 'End-to-End Hospital Infrastructure & Medical Tendering',
     subtitle:
       'Support for Sq. Ft. construction tenders, BOQ item-wise rates, QCBS evaluation, and live Reverse Auctions.',
-    imageUrl: '/images/nims-hero-campus.svg',
+    imageUrl: '/images/nims-hero-infra.jpg',
     ctaLabel: 'View Awarded Projects',
     ctaHref: '/bids?status=AWARDED',
   },

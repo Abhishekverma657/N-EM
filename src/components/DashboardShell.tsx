@@ -78,9 +78,13 @@ export default function DashboardShell({
             className="w-8 h-8 rounded-lg object-contain bg-white p-0.5"
           />
           <div>
-            <div className="text-sm font-extrabold tracking-tight leading-none">
-              N<span className="text-[#bd171c]">eM</span>{' '}
-              <span className="text-[10px] text-[#e5b64a]">NIMS</span>
+            <div className="flex items-baseline gap-1.5 leading-none">
+              <span className="tracking-tight">
+                <span className="text-xl font-black text-[#bd171c]">N</span>
+                <span className="text-sm font-bold text-white mx-[0.5px]">e</span>
+                <span className="text-xl font-black text-[#bd171c]">M</span>
+              </span>
+              <span className="text-[10px] font-bold text-[#e5b64a]">NIMS</span>
             </div>
             <div className="text-[10px] text-slate-400 mt-0.5 uppercase tracking-wider">
               {role === 'ADMIN' ? 'Admin Console' : 'Vendor Portal'}

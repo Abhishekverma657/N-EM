@@ -10,8 +10,11 @@ export interface IUser extends Document {
   gstin?: string;
   phone?: string;
   address?: string;
+  accountHolderName?: string;
   bankAccount?: string;
   ifsc?: string;
+  bankName?: string;
+  bankBranch?: string;
   msmeNumber?: string;
   kycDocuments?: {
     docName: string;
@@ -36,8 +39,11 @@ const UserSchema = new Schema<IUser>(
     gstin: { type: String, uppercase: true, trim: true },
     phone: { type: String, trim: true },
     address: { type: String, trim: true },
+    accountHolderName: { type: String, trim: true },
     bankAccount: { type: String, trim: true },
     ifsc: { type: String, uppercase: true, trim: true },
+    bankName: { type: String, trim: true },
+    bankBranch: { type: String, trim: true },
     msmeNumber: { type: String, trim: true },
     kycDocuments: [
       {
@@ -56,6 +62,10 @@ const UserSchema = new Schema<IUser>(
   },
   { timestamps: true }
 );
+
+if (process.env.NODE_ENV !== 'production' && mongoose.models.User) {
+  delete mongoose.models.User;
+}
 
 const User: Model<IUser> = mongoose.models.User || mongoose.model<IUser>('User', UserSchema);
 export default User;

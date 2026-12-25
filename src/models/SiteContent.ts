@@ -34,7 +34,7 @@ const SiteContentSchema = new Schema<ISiteContent>(
         badge: { type: String, default: 'NIMS e-Marketplace (NeM)' },
         title: { type: String, required: true },
         subtitle: { type: String, default: '' },
-        imageUrl: { type: String, default: '/images/nims-hero-campus.svg' },
+        imageUrl: { type: String, default: '/images/nims-hero-ra.jpg' },
         ctaLabel: { type: String, default: 'Browse Live Tenders' },
         ctaHref: { type: String, default: '/bids' },
       },

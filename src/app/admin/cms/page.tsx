@@ -127,7 +127,7 @@ export default function AdminCmsPage() {
                   badge: 'NeM • NIMS e-Marketplace',
                   title: 'New Tender Announcement',
                   subtitle: 'Details about the procurement drive...',
-                  imageUrl: '/images/nims-hero-campus.svg',
+                  imageUrl: '/images/nims-hero-ra.jpg',
                   ctaLabel: 'Browse Live Tenders',
                   ctaHref: '/bids',
                 },

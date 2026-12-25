@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { Building2, FileUp, Landmark, Loader2, Save, ShieldCheck } from 'lucide-react';
+import { Building2, CheckCircle2, FileUp, Landmark, Loader2, Save, ShieldCheck } from 'lucide-react';
 import { KycBadge } from '@/components/StatusBadge';
 import { DetailShimmer } from '@/components/Shimmer';
 
@@ -23,6 +23,9 @@ export default function VendorProfilePage() {
   const [verificationNote, setVerificationNote] = useState('');
   const [kycDocs, setKycDocs] = useState<KycDocRow[]>([]);
   const [kycDocName, setKycDocName] = useState('PAN / GST / Experience Certificate');
+  const [ifscInfo, setIfscInfo] = useState<{ bank: string; branch: string; city: string; state: string } | null>(null);
+  const [ifscLoading, setIfscLoading] = useState(false);
+  const [ifscErr, setIfscErr] = useState('');
 
   const [form, setForm] = useState({
     name: '',
@@ -32,8 +35,12 @@ export default function VendorProfilePage() {
     gstin: '',
     phone: '',
     address: '',
+    accountHolderName: '',
     bankAccount: '',
+    confirmBankAccount: '',
     ifsc: '',
+    bankName: '',
+    bankBranch: '',
     msmeNumber: '',
   });
 
@@ -52,10 +59,17 @@ export default function VendorProfilePage() {
           gstin: v.gstin || '',
           phone: v.phone || '',
           address: v.address || '',
+          accountHolderName: v.accountHolderName || '',
           bankAccount: v.bankAccount || '',
+          confirmBankAccount: v.bankAccount || '',
           ifsc: v.ifsc || '',
+          bankName: v.bankName || '',
+          bankBranch: v.bankBranch || '',
           msmeNumber: v.msmeNumber || '',
         });
+        if (v.bankName) {
+          setIfscInfo({ bank: v.bankName, branch: v.bankBranch || '', city: '', state: '' });
+        }
         setVerificationStatus(v.verificationStatus || 'PENDING_VERIFICATION');
         setVerificationNote(v.verificationNote || '');
         setKycDocs(v.kycDocuments || []);
@@ -71,9 +85,23 @@ export default function VendorProfilePage() {
 
   async function handleSaveProfile(e: React.FormEvent) {
     e.preventDefault();
-    setSaving(true);
     setMsg('');
     setError('');
+    if (form.bankAccount || form.ifsc || form.accountHolderName) {
+      if (!form.accountHolderName.trim()) {
+        setError('Please enter Account Holder Name.');
+        return;
+      }
+      if (!/^[0-9]{9,18}$/.test(form.bankAccount.trim())) {
+        setError('Bank Account Number must be 9 to 18 digits.');
+        return;
+      }
+      if (form.bankAccount !== form.confirmBankAccount) {
+        setError('Bank Account Number and Confirm Account Number do not match.');
+        return;
+      }
+    }
+    setSaving(true);
     try {
       const res = await fetch('/api/vendor/profile', {
         method: 'PUT',
@@ -244,22 +272,125 @@ export default function VendorProfilePage() {
             />
           </div>
           <div>
-            <label className="block text-xs font-semibold text-slate-700 mb-1">Bank Account No.</label>
+            <label className="block text-xs font-semibold text-slate-700 mb-1">Account Holder Name</label>
             <input
               type="text"
-              value={form.bankAccount}
-              onChange={(e) => setForm({ ...form, bankAccount: e.target.value })}
+              value={form.accountHolderName}
+              onChange={(e) => setForm({ ...form, accountHolderName: e.target.value })}
+              placeholder="As per Bank Passbook / Cheque"
               className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm"
             />
           </div>
           <div>
-            <label className="block text-xs font-semibold text-slate-700 mb-1">IFSC Code</label>
+            <label className="block text-xs font-semibold text-slate-700 mb-1">Bank Account No. (9–18 digits)</label>
             <input
               type="text"
-              value={form.ifsc}
-              onChange={(e) => setForm({ ...form, ifsc: e.target.value.toUpperCase() })}
-              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm uppercase"
+              inputMode="numeric"
+              maxLength={18}
+              value={form.bankAccount}
+              onChange={(e) =>
+                setForm({ ...form, bankAccount: e.target.value.replace(/\D/g, '').slice(0, 18) })
+              }
+              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm"
             />
+          </div>
+          <div>
+            <label className="block text-xs font-semibold text-slate-700 mb-1">Confirm Account No.</label>
+            <input
+              type="text"
+              inputMode="numeric"
+              maxLength={18}
+              value={form.confirmBankAccount}
+              onChange={(e) =>
+                setForm({ ...form, confirmBankAccount: e.target.value.replace(/\D/g, '').slice(0, 18) })
+              }
+              className={`w-full px-3.5 py-2.5 rounded-xl border text-sm ${
+                form.confirmBankAccount && form.confirmBankAccount !== form.bankAccount
+                  ? 'border-red-500 bg-red-50/30'
+                  : 'border-slate-300'
+              }`}
+            />
+            {form.confirmBankAccount && form.confirmBankAccount !== form.bankAccount && (
+              <p className="text-[10px] text-red-600 font-semibold mt-1">Account numbers do not match</p>
+            )}
+          </div>
+          <div>
+            <label className="block text-xs font-semibold text-slate-700 mb-1">IFSC Code (Auto-Verify Bank &amp; Branch)</label>
+            <div className="flex gap-2">
+              <input
+                type="text"
+                maxLength={11}
+                value={form.ifsc}
+                onChange={async (e) => {
+                  const val = e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '');
+                  setForm((p) => ({ ...p, ifsc: val }));
+                  setIfscErr('');
+                  if (val.length === 11) {
+                    setIfscLoading(true);
+                    try {
+                      const r = await fetch(`/api/ifsc/${encodeURIComponent(val)}`);
+                      const d = await r.json();
+                      if (r.ok) {
+                        setIfscInfo(d);
+                        setForm((p) => ({
+                          ...p,
+                          ifsc: val,
+                          bankName: d.bank || '',
+                          bankBranch: [d.branch, d.city, d.state].filter(Boolean).join(', '),
+                        }));
+                      } else {
+                        setIfscInfo(null);
+                        setIfscErr(d.error || 'Invalid IFSC');
+                      }
+                    } finally {
+                      setIfscLoading(false);
+                    }
+                  } else {
+                    setIfscInfo(null);
+                  }
+                }}
+                placeholder="SBIN0001234"
+                className="flex-1 px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm uppercase"
+              />
+              <button
+                type="button"
+                disabled={ifscLoading || form.ifsc.length !== 11}
+                onClick={async () => {
+                  setIfscLoading(true);
+                  setIfscErr('');
+                  try {
+                    const r = await fetch(`/api/ifsc/${encodeURIComponent(form.ifsc)}`);
+                    const d = await r.json();
+                    if (r.ok) {
+                      setIfscInfo(d);
+                      setForm((p) => ({
+                        ...p,
+                        bankName: d.bank || '',
+                        bankBranch: [d.branch, d.city, d.state].filter(Boolean).join(', '),
+                      }));
+                    } else {
+                      setIfscInfo(null);
+                      setIfscErr(d.error || 'Invalid IFSC');
+                    }
+                  } finally {
+                    setIfscLoading(false);
+                  }
+                }}
+                className="px-3.5 py-2.5 rounded-xl bg-[#232021] hover:bg-[#bd171c] text-white text-xs font-bold disabled:opacity-50 cursor-pointer shrink-0"
+              >
+                {ifscLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Verify'}
+              </button>
+            </div>
+            {ifscErr && <p className="text-[11px] text-red-600 font-semibold mt-1">{ifscErr}</p>}
+            {ifscInfo && (
+              <div className="mt-2 p-2.5 rounded-lg bg-emerald-50 border border-emerald-200 text-[11px] text-emerald-900 flex items-center gap-1.5">
+                <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                <span>
+                  <strong>{ifscInfo.bank}</strong> — {ifscInfo.branch}
+                  {ifscInfo.city ? ` (${ifscInfo.city}, ${ifscInfo.state})` : ''}
+                </span>
+              </div>
+            )}
           </div>
           <div>
             <label className="block text-xs font-semibold text-slate-700 mb-1">Registered Address</label>

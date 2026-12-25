@@ -14,6 +14,9 @@
   --color-foreground: var(--foreground);
   --font-sans: var(--font-roboto), system-ui, sans-serif;
   --font-heading: var(--font-jakarta), system-ui, sans-serif;
+  --container-5xl: 90rem;
+  --container-6xl: 100%;
+  --container-7xl: 100%;
 }
 
 h1, h2, h3, h4 {

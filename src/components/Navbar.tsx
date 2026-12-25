@@ -92,17 +92,19 @@ export default function Navbar() {
 
       {/* Main Navigation */}
       <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
-        <Link href="/" className="flex items-center gap-2.5 shrink-0">
+        <Link href="/" className="flex items-center gap-3 shrink-0">
           <img
             src="/nims-favicon.png"
             alt="NIMS Hospital"
-            className="h-9 w-9 rounded-lg object-contain"
+            className="h-10 w-10 rounded-xl object-contain"
           />
-          <div className="leading-tight">
-            <div className="text-xl font-extrabold tracking-tight text-[#232021]">
-              N<span className="text-[#bd171c]">eM</span>
+          <div className="leading-none">
+            <div className="flex items-baseline tracking-tight">
+              <span className="text-[26px] font-black text-[#bd171c] leading-none">N</span>
+              <span className="text-[19px] font-bold text-[#232021] mx-[1px]">e</span>
+              <span className="text-[26px] font-black text-[#bd171c] leading-none">M</span>
             </div>
-            <div className="text-[10px] font-semibold text-slate-500 tracking-wider uppercase">
+            <div className="text-[10px] font-bold text-slate-500 tracking-widest uppercase mt-0.5">
               NIMS e-Marketplace
             </div>
           </div>
@@ -171,8 +173,10 @@ export default function Navbar() {
           </Link>
 
           <Link
-            href="/#projects"
-            className="hover:text-[#bd171c] transition flex items-center gap-1.5"
+            href="/projects"
+            className={`hover:text-[#bd171c] transition flex items-center gap-1.5 ${
+              pathname === '/projects' ? 'text-[#bd171c] font-bold' : ''
+            }`}
           >
             <Building2 className="w-3.5 h-3.5 text-[#bd171c]" />
             Completed Projects
@@ -277,7 +281,7 @@ export default function Navbar() {
                 href="/register"
                 className="px-4 py-2 rounded-lg text-sm font-semibold text-white bg-[#bd171c] hover:bg-[#991115] transition shadow-sm"
               >
-                Vendor Signup
+                Vendor Registration
               </Link>
             </>
           )}
@@ -301,7 +305,7 @@ export default function Navbar() {
           <Link href="/bids" onClick={() => setMobileOpen(false)} className="block py-1.5 font-medium">
             Work Orders
           </Link>
-          <Link href="/#projects" onClick={() => setMobileOpen(false)} className="block py-1.5 font-medium">
+          <Link href="/projects" onClick={() => setMobileOpen(false)} className="block py-1.5 font-medium">
             Completed Projects
           </Link>
           <Link href="/#how-it-works" onClick={() => setMobileOpen(false)} className="block py-1.5 font-medium">
@@ -356,7 +360,7 @@ export default function Navbar() {
                   onClick={() => setMobileOpen(false)}
                   className="flex-1 text-center py-2 rounded-lg bg-[#bd171c] text-white font-semibold"
                 >
-                  Vendor Signup
+                  Vendor Registration
                 </Link>
               </>
             )}

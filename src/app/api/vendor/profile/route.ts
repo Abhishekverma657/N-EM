@@ -50,8 +50,11 @@ export async function PUT(req: NextRequest) {
     if (body.pan) vendor.pan = String(body.pan).toUpperCase().trim();
     if (body.gstin) vendor.gstin = String(body.gstin).toUpperCase().trim();
     if (body.address !== undefined) vendor.address = String(body.address).trim();
-    if (body.bankAccount !== undefined) vendor.bankAccount = String(body.bankAccount).trim();
+    if (body.accountHolderName !== undefined) vendor.accountHolderName = String(body.accountHolderName).trim();
+    if (body.bankAccount !== undefined) vendor.bankAccount = String(body.bankAccount).replace(/\D/g, '');
     if (body.ifsc !== undefined) vendor.ifsc = String(body.ifsc).toUpperCase().trim();
+    if (body.bankName !== undefined) vendor.bankName = String(body.bankName).trim();
+    if (body.bankBranch !== undefined) vendor.bankBranch = String(body.bankBranch).trim();
     if (body.msmeNumber !== undefined) vendor.msmeNumber = String(body.msmeNumber).trim();
 
     await vendor.save();

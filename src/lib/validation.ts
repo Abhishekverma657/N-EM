@@ -20,7 +20,9 @@ export function validateVendorRegistration(input: {
   pan: string;
   gstin: string;
   phone?: string;
+  accountHolderName?: string;
   bankAccount?: string;
+  confirmBankAccount?: string;
   ifsc?: string;
   msmeNumber?: string;
 }): Record<string, string> {
@@ -62,6 +64,26 @@ export function validateVendorRegistration(input: {
     const udyam = input.msmeNumber.toUpperCase().trim();
     if (!UDYAM_REGEX.test(udyam)) {
       errors.msmeNumber = 'Udyam format: UDYAM-RJ-17-0012345.';
+    }
+  }
+
+  const acc = (input.bankAccount || '').replace(/\s+/g, '');
+  const confirmAcc = (input.confirmBankAccount || '').replace(/\s+/g, '');
+  const ifsc = (input.ifsc || '').toUpperCase().trim();
+  const holder = (input.accountHolderName || '').trim();
+
+  if (acc || ifsc || holder) {
+    if (!holder || holder.length < 2) {
+      errors.accountHolderName = 'Enter Bank Account Holder Name (as per bank passbook/cheque).';
+    }
+    if (!BANK_ACC_REGEX.test(acc)) {
+      errors.bankAccount = 'Bank Account Number must be 9 to 18 digits.';
+    }
+    if (input.confirmBankAccount !== undefined && acc !== confirmAcc) {
+      errors.confirmBankAccount = 'Account Number and Confirm Account Number do not match.';
+    }
+    if (!IFSC_REGEX.test(ifsc)) {
+      errors.ifsc = 'IFSC must be 11 characters (e.g. SBIN0001234).';
     }
   }
 

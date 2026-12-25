@@ -62,8 +62,10 @@ function LoginForm() {
                 +
               </span>
               <div>
-                <div className="text-xl font-extrabold tracking-tight leading-none">
-                  N<span className="text-[#bd171c]">eM</span>
+                <div className="flex items-baseline tracking-tight leading-none">
+                  <span className="text-2xl font-black text-[#bd171c]">N</span>
+                  <span className="text-lg font-bold text-white mx-[0.5px]">e</span>
+                  <span className="text-2xl font-black text-[#bd171c]">M</span>
                 </div>
                 <div className="text-[10px] text-[#e5b64a] font-semibold tracking-wider uppercase mt-0.5">
                   NIMS e-Marketplace

@@ -36,7 +36,15 @@ async function getHeroSlides() {
   try {
     await connectDB();
     const cms = await SiteContent.findOne({ key: 'homepage' }).lean();
-    return cms?.slides?.length ? cms.slides : DEFAULT_SLIDES;
+    const rawSlides = cms?.slides?.length ? cms.slides : DEFAULT_SLIDES;
+    return rawSlides.map((s) => ({
+      badge: s.badge || '',
+      title: s.title || '',
+      subtitle: s.subtitle || '',
+      imageUrl: s.imageUrl || '',
+      ctaLabel: s.ctaLabel || '',
+      ctaHref: s.ctaHref || '',
+    }));
   } catch {
     return DEFAULT_SLIDES;
   }
@@ -181,17 +189,17 @@ async function DynamicBidsAndProjects() {
             <div>
               <h2 className="text-2xl font-extrabold text-[#232021] flex items-center gap-2">
                 <Award className="w-6 h-6 text-[#bd171c]" />
-                Completed &amp; Awarded Projects
+                Completed Projects &amp; Assigned Orders
               </h2>
               <p className="text-sm text-slate-600 mt-1">
                 Successfully delivered infrastructure, medical equipment &amp; hospital works at NIMS
               </p>
             </div>
             <Link
-              href="/bids?status=AWARDED"
+              href="/projects"
               className="text-sm font-semibold text-[#bd171c] hover:underline inline-flex items-center gap-1"
             >
-              View Awarded Tenders <ArrowRight className="w-4 h-4" />
+              View All Completed Projects <ArrowRight className="w-4 h-4" />
             </Link>
           </div>
 

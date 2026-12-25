@@ -25,8 +25,12 @@ export default function Footer() {
               alt="NIMS Hospital"
               className="w-8 h-8 rounded-lg object-contain bg-white p-0.5"
             />
-            <span className="text-lg font-extrabold text-white tracking-tight">
-              N<span className="text-[#bd171c]">eM</span>{' '}
+            <span className="tracking-tight flex items-baseline gap-1.5">
+              <span>
+                <span className="text-2xl font-black text-[#bd171c]">N</span>
+                <span className="text-base font-bold text-white mx-[0.5px]">e</span>
+                <span className="text-2xl font-black text-[#bd171c]">M</span>
+              </span>
               <span className="text-xs font-semibold text-[#e5b64a]">NIMS e-Marketplace</span>
             </span>
           </div>

@@ -29,7 +29,10 @@ interface VendorProfile {
   phone?: string;
   address?: string;
   bankAccount?: string;
+  accountHolderName?: string;
   ifsc?: string;
+  bankName?: string;
+  bankBranch?: string;
   msmeNumber?: string;
   verificationStatus: string;
   verificationNote?: string;
@@ -219,6 +222,12 @@ export default function AdminVendorProfilePage() {
             <div className="font-bold text-slate-900 mt-0.5">
               {vendor.bankAccount ? `${vendor.bankAccount} (${vendor.ifsc || '-'})` : 'Not provided'}
             </div>
+            {(vendor.accountHolderName || vendor.bankName) && (
+              <div className="text-[11px] text-slate-600 mt-0.5">
+                {vendor.accountHolderName ? `Holder: ${vendor.accountHolderName}` : ''}
+                {vendor.bankName ? ` • ${vendor.bankName}${vendor.bankBranch ? ` (${vendor.bankBranch})` : ''}` : ''}
+              </div>
+            )}
           </div>
           <div className="md:col-span-3">
             <div className="text-slate-500 flex items-center gap-1">

@@ -8,6 +8,8 @@ import {
   Building2,
   Calendar,
   CheckCircle2,
+  ChevronLeft,
+  ChevronRight,
   ExternalLink,
   FileText,
   FileUp,
@@ -17,6 +19,8 @@ import {
   Lock,
   Plus,
   ShieldCheck,
+  SlidersHorizontal,
+  Sparkles,
   Trash2,
 } from 'lucide-react';
 import { DetailShimmer } from '@/components/Shimmer';
@@ -37,6 +41,7 @@ interface BidData {
   category?: string;
   bidType?: string;
   estimatedValue: number;
+  reservePrice?: number;
   emdAmount?: number;
   endDate?: string;
   items: BidItem[];
@@ -54,7 +59,7 @@ export default function BidSubmissionForm({
   const [bid, setBid] = useState<BidData | null>(null);
   const [compliance, setCompliance] = useState<{ itemName: string; complied: boolean; remarks: string }[]>([]);
   const [itemQuotes, setItemQuotes] = useState<
-    { itemName: string; unit: string; quantity: number; unitRate: number; lineTotal: number }[]
+    { itemName: string; unit: string; quantity: number; specs?: string; unitRate: number; lineTotal: number }[]
   >([]);
   const [docs, setDocs] = useState<{ docName: string; fileReference: string; fileName?: string; isImage?: boolean }[]>([]);
   const [profileKycDocs, setProfileKycDocs] = useState<{ docName: string; fileKey: string; fileUrl: string }[]>([]);
@@ -68,6 +73,7 @@ export default function BidSubmissionForm({
   const [extraAttachments, setExtraAttachments] = useState<
     { title: string; fileUrl: string; fileName: string; isImage: boolean }[]
   >([]);
+  const [activePhotoIdx, setActivePhotoIdx] = useState(0);
   const [uploadingExtra, setUploadingExtra] = useState(false);
   const [extraTitle, setExtraTitle] = useState('');
   const [uploadingIdx, setUploadingIdx] = useState<number | null>(null);
@@ -102,6 +108,7 @@ export default function BidSubmissionForm({
             itemName: it.name,
             unit: it.unit,
             quantity: it.quantity,
+            specs: it.specs,
             unitRate: 0,
             lineTotal: 0,
           }))
@@ -212,17 +219,21 @@ export default function BidSubmissionForm({
         return;
       }
       const isImage = file.type.startsWith('image/') || /\.(png|jpe?g|webp)$/i.test(file.name);
-      setExtraAttachments((prev) => [
-        ...prev,
-        {
-          title: extraTitle.trim() || file.name,
-          fileUrl: data.url,
-          fileName: data.fileName || file.name,
-          isImage,
-        },
-      ]);
+      setExtraAttachments((prev) => {
+        const next = [
+          ...prev,
+          {
+            title: extraTitle.trim() || file.name,
+            fileUrl: data.url,
+            fileName: data.fileName || file.name,
+            isImage,
+          },
+        ];
+        setActivePhotoIdx(next.length - 1);
+        return next;
+      });
       setExtraTitle('');
-      toast.success('Attachment uploaded');
+      toast.success('Work photo / certificate uploaded');
     } finally {
       setUploadingExtra(false);
     }
@@ -328,10 +339,23 @@ export default function BidSubmissionForm({
     );
   }
 
+  const estBudget = Number(bid.estimatedValue || 100000);
+  const sliderMin = Math.max(500, Math.round(estBudget * 0.25));
+  const sliderMax = Math.max(sliderMin + 10000, Math.round(estBudget * 1.25));
+  const sliderStep = Math.max(100, Math.round(estBudget / 200));
+
   const base = Number(financialAmount || 0);
   const tax = Number(taxPercent || 0);
   const total = Math.round(base * (1 + tax / 100));
   const uploadedDocsCount = docs.filter((d) => Boolean(d.fileReference)).length;
+  const portfolioCount = portfolioLinks.length + extraAttachments.length;
+
+  const variancePct =
+    estBudget > 0 && base > 0 ? Math.round(((estBudget - base) / estBudget) * 100) : null;
+
+  const step1Done = docs.length === 0 || uploadedDocsCount > 0;
+  const step2Done = portfolioCount > 0 || workPortfolioSummary.trim().length > 0;
+  const step3Done = base > 0;
 
   return (
     <div className={containerClass}>
@@ -365,62 +389,92 @@ export default function BidSubmissionForm({
         </div>
       </div>
 
-      {/* Work Order Banner */}
-      <div className="bg-[#232021] text-white rounded-2xl p-6 shadow-sm">
-        <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
+      {/* Stylish Hero Work Order Banner + Stepper */}
+      <div className="bg-gradient-to-br from-[#232021] via-[#2c2729] to-[#1a1718] text-white rounded-3xl p-6 sm:p-7 shadow-lg border border-white/10 space-y-5">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="text-xs font-extrabold px-2.5 py-1 rounded bg-[#bd171c]">
+            <span className="text-xs font-extrabold px-3 py-1 rounded-full bg-[#bd171c] shadow-xs">
               {bid.bidNumber}
             </span>
             {bid.bidType && (
-              <span className="text-xs font-semibold px-2.5 py-1 rounded bg-white/10 text-slate-200">
+              <span className="text-xs font-semibold px-3 py-1 rounded-full bg-white/10 text-slate-200">
                 {bid.bidType.replace(/_/g, ' ')}
               </span>
             )}
             {bid.category && (
-              <span className="text-xs font-semibold px-2.5 py-1 rounded bg-white/10 text-[#e5b64a]">
+              <span className="text-xs font-semibold px-3 py-1 rounded-full bg-[#e5b64a]/15 text-[#e5b64a] border border-[#e5b64a]/30">
                 {bid.category}
               </span>
             )}
           </div>
           {bid.endDate && (
-            <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#e5b64a]">
+            <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[#e5b64a] bg-white/5 px-3 py-1 rounded-full">
               <Calendar className="w-3.5 h-3.5" />
               Ends: {new Date(bid.endDate).toLocaleDateString('en-IN')}
             </span>
           )}
         </div>
-        <h1 className="text-xl font-extrabold leading-snug">{bid.title}</h1>
-        <div className="flex flex-wrap items-center gap-5 text-xs text-slate-300 mt-2.5">
-          {bid.department && (
+
+        <div>
+          <h1 className="text-xl sm:text-2xl font-extrabold leading-snug">{bid.title}</h1>
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-slate-300 mt-2.5">
+            {bid.department && (
+              <span className="inline-flex items-center gap-1.5">
+                <Building2 className="w-3.5 h-3.5 text-[#e5b64a]" />
+                {bid.department}
+              </span>
+            )}
             <span className="inline-flex items-center gap-1.5">
-              <Building2 className="w-3.5 h-3.5 text-[#e5b64a]" />
-              {bid.department}
+              <IndianRupee className="w-3.5 h-3.5 text-[#e5b64a]" />
+              Est. Budget: <strong>₹{estBudget.toLocaleString('en-IN')}</strong>
             </span>
-          )}
-          <span className="inline-flex items-center gap-1.5">
-            <IndianRupee className="w-3.5 h-3.5 text-[#e5b64a]" />
-            Est. Budget: ₹{Number(bid.estimatedValue || 0).toLocaleString('en-IN')}
-          </span>
-          {typeof bid.emdAmount === 'number' && (
-            <span>EMD: ₹{bid.emdAmount.toLocaleString('en-IN')}</span>
-          )}
+            {typeof bid.emdAmount === 'number' && (
+              <span>EMD: <strong>₹{bid.emdAmount.toLocaleString('en-IN')}</strong></span>
+            )}
+            {typeof bid.reservePrice === 'number' && bid.reservePrice > 0 && (
+              <span className="text-amber-300">
+                Max Allowed: <strong>₹{bid.reservePrice.toLocaleString('en-IN')}</strong>
+              </span>
+            )}
+          </div>
+        </div>
+
+        {/* 3-Step Interactive Progress Strip */}
+        <div className="grid grid-cols-3 gap-2 sm:gap-3 pt-2 border-t border-white/10">
+          <div className={`p-2.5 rounded-xl border text-xs flex items-center gap-2 ${step1Done ? 'bg-emerald-500/15 border-emerald-400/40 text-emerald-200' : 'bg-white/5 border-white/10 text-slate-300'}`}>
+            <span className="w-5 h-5 rounded-full bg-white/15 flex items-center justify-center text-[11px] font-extrabold shrink-0">
+              {step1Done ? '✓' : '1'}
+            </span>
+            <span className="font-semibold truncate">Supporting Docs</span>
+          </div>
+          <div className={`p-2.5 rounded-xl border text-xs flex items-center gap-2 ${step2Done ? 'bg-emerald-500/15 border-emerald-400/40 text-emerald-200' : 'bg-white/5 border-white/10 text-slate-300'}`}>
+            <span className="w-5 h-5 rounded-full bg-white/15 flex items-center justify-center text-[11px] font-extrabold shrink-0">
+              {step2Done ? '✓' : '2'}
+            </span>
+            <span className="font-semibold truncate">Photos &amp; Portfolio</span>
+          </div>
+          <div className={`p-2.5 rounded-xl border text-xs flex items-center gap-2 ${step3Done ? 'bg-emerald-500/15 border-emerald-400/40 text-emerald-200' : 'bg-[#bd171c]/30 border-[#bd171c]/60 text-white'}`}>
+            <span className="w-5 h-5 rounded-full bg-white/15 flex items-center justify-center text-[11px] font-extrabold shrink-0">
+              {step3Done ? '✓' : '3'}
+            </span>
+            <span className="font-semibold truncate">Financial Quote</span>
+          </div>
         </div>
       </div>
 
       {/* 2-Column Main Form */}
       <form onSubmit={handleSubmit} className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        {/* Left 8 Columns: Clean Ordered 3 Steps */}
+        {/* Left 8 Columns */}
         <div className="lg:col-span-8 space-y-6">
           {/* STEP 1: Supporting Documents & Eligibility Proofs */}
           <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-5">
             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-3">
               <div className="flex items-center gap-2.5">
-                <div className="w-8 h-8 rounded-lg bg-red-50 text-[#bd171c] flex items-center justify-center">
+                <div className="w-9 h-9 rounded-xl bg-red-50 text-[#bd171c] flex items-center justify-center">
                   <ShieldCheck className="w-4 h-4" />
                 </div>
                 <div>
-                  <h2 className="text-sm font-bold text-[#232021]">
+                  <h2 className="text-sm font-extrabold text-[#232021]">
                     Step 1 — Supporting Documents &amp; Eligibility Proofs
                   </h2>
                   <p className="text-[11px] text-slate-500">
@@ -432,9 +486,9 @@ export default function BidSubmissionForm({
                 <button
                   type="button"
                   onClick={handleAutoFillFromProfile}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#232021] hover:bg-[#bd171c] text-white text-xs font-bold cursor-pointer transition shrink-0"
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#232021] hover:bg-[#bd171c] text-white text-xs font-bold cursor-pointer transition shrink-0 shadow-xs"
                 >
-                  <CheckCircle2 className="w-3.5 h-3.5 text-[#e5b64a]" />
+                  <Sparkles className="w-3.5 h-3.5 text-[#e5b64a]" />
                   Use All from Profile KYC ({profileKycDocs.length})
                 </button>
               )}
@@ -554,7 +608,7 @@ export default function BidSubmissionForm({
             {bid.customFields && bid.customFields.length > 0 && (
               <div className="space-y-3 pt-2 border-t border-slate-100">
                 <div className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
-                  Additional Criteria
+                  Work Order Parameter Criteria
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   {bid.customFields.map((cf, i) => (
@@ -593,18 +647,18 @@ export default function BidSubmissionForm({
             )}
           </div>
 
-          {/* STEP 2: Work Portfolio, Links & Credentials */}
+          {/* STEP 2: Work Portfolio, Interactive Photo Slider & Links */}
           <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-5">
             <div className="flex items-center gap-2.5 border-b border-slate-100 pb-3">
-              <div className="w-8 h-8 rounded-lg bg-slate-100 text-[#232021] flex items-center justify-center">
+              <div className="w-9 h-9 rounded-xl bg-slate-100 text-[#232021] flex items-center justify-center">
                 <Briefcase className="w-4 h-4" />
               </div>
               <div>
-                <h2 className="text-sm font-bold text-[#232021]">
-                  Step 2 — Work Portfolio, Certificates &amp; Showcase (Optional)
+                <h2 className="text-sm font-extrabold text-[#232021]">
+                  Step 2 — Work Photos, Certificates &amp; Showcase (Optional)
                 </h2>
                 <p className="text-[11px] text-slate-500">
-                  Showcase past projects, ISO/OEM certificates, site photos, or reference links
+                  Showcase past site photos, ISO/OEM certificates, or reference links
                 </p>
               </div>
             </div>
@@ -622,11 +676,11 @@ export default function BidSubmissionForm({
               />
             </div>
 
-            {/* Work Photos / Certificates Upload Box */}
+            {/* Work Photos / Certificates Upload & Interactive Carousel */}
             <div className="p-4 rounded-xl border border-slate-200 bg-slate-50/60 space-y-3">
               <div>
                 <div className="text-xs font-bold text-slate-800">
-                  Work Photos, Brochures &amp; Certificates
+                  Work Photos, Brochures &amp; Certificates Gallery
                 </div>
                 <div className="text-[11px] text-slate-500">
                   Upload site photos, completion certificates, or product datasheets (JPG, PNG, PDF)
@@ -637,10 +691,10 @@ export default function BidSubmissionForm({
                 <input
                   value={extraTitle}
                   onChange={(e) => setExtraTitle(e.target.value)}
-                  placeholder="Title / Caption (e.g. AIIMS Site Photo or ISO Certificate)"
+                  placeholder="Title / Caption (e.g. Site Photo, Tiles Sample, ISO Cert)"
                   className="flex-1 px-3 py-2 rounded-lg border border-slate-300 bg-white text-xs"
                 />
-                <label className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-lg bg-[#232021] hover:bg-black text-white text-xs font-semibold cursor-pointer shrink-0 transition">
+                <label className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-lg bg-[#232021] hover:bg-[#bd171c] text-white text-xs font-semibold cursor-pointer shrink-0 transition">
                   {uploadingExtra ? (
                     <Loader2 className="w-3.5 h-3.5 animate-spin" />
                   ) : (
@@ -657,56 +711,92 @@ export default function BidSubmissionForm({
               </div>
 
               {extraAttachments.length > 0 && (
-                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3 pt-1">
-                  {extraAttachments.map((att, idx) => (
-                    <div
-                      key={idx}
-                      className="rounded-xl border border-slate-200 bg-white overflow-hidden flex flex-col justify-between"
-                    >
-                      {att.isImage ? (
-                        <a href={att.fileUrl} target="_blank" rel="noreferrer" className="block">
-                          <img
-                            src={att.fileUrl}
-                            alt={att.title}
-                            className="w-full h-28 object-cover hover:opacity-90 transition"
-                          />
-                        </a>
-                      ) : (
-                        <a
-                          href={att.fileUrl}
-                          target="_blank"
-                          rel="noreferrer"
-                          className="block h-28 bg-white overflow-hidden"
-                        >
-                          <iframe
-                            src={`${att.fileUrl}#toolbar=0&navpanes=0`}
-                            title={att.title}
-                            className="w-full h-28 border-0 bg-white pointer-events-none"
-                          />
-                        </a>
-                      )}
-                      <div className="px-3 py-2 flex items-center justify-between gap-2 border-t border-slate-100">
-                        <a
-                          href={att.fileUrl}
-                          target="_blank"
-                          rel="noreferrer"
-                          className="text-[11px] font-bold text-slate-800 hover:text-[#bd171c] truncate"
-                        >
-                          {att.title}
-                        </a>
+                <div className="space-y-3 pt-1">
+                  {/* Featured Slider Spotlight */}
+                  <div className="relative rounded-2xl border border-slate-200 bg-white overflow-hidden">
+                    {extraAttachments[activePhotoIdx]?.isImage ? (
+                      <a
+                        href={extraAttachments[activePhotoIdx].fileUrl}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="block"
+                      >
+                        <img
+                          src={extraAttachments[activePhotoIdx].fileUrl}
+                          alt={extraAttachments[activePhotoIdx].title}
+                          className="w-full h-52 object-cover"
+                        />
+                      </a>
+                    ) : (
+                      <iframe
+                        src={`${extraAttachments[activePhotoIdx]?.fileUrl}#toolbar=0&navpanes=0`}
+                        title={extraAttachments[activePhotoIdx]?.title}
+                        className="w-full h-52 border-0 bg-white"
+                      />
+                    )}
+
+                    {extraAttachments.length > 1 && (
+                      <>
                         <button
                           type="button"
                           onClick={() =>
-                            setExtraAttachments((p) => p.filter((_, i) => i !== idx))
+                            setActivePhotoIdx((p) =>
+                              (p - 1 + extraAttachments.length) % extraAttachments.length
+                            )
                           }
-                          className="text-slate-400 hover:text-red-600 cursor-pointer shrink-0"
-                          title="Remove"
+                          className="absolute left-2.5 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-black/60 hover:bg-black text-white flex items-center justify-center cursor-pointer"
+                          aria-label="Previous attachment"
                         >
-                          <Trash2 className="w-3.5 h-3.5" />
+                          <ChevronLeft className="w-4 h-4" />
                         </button>
-                      </div>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setActivePhotoIdx((p) => (p + 1) % extraAttachments.length)
+                          }
+                          className="absolute right-2.5 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-black/60 hover:bg-black text-white flex items-center justify-center cursor-pointer"
+                          aria-label="Next attachment"
+                        >
+                          <ChevronRight className="w-4 h-4" />
+                        </button>
+                      </>
+                    )}
+
+                    <div className="px-4 py-2.5 bg-slate-50 border-t border-slate-200 flex items-center justify-between text-xs">
+                      <span className="font-bold text-slate-800 truncate">
+                        {extraAttachments[activePhotoIdx]?.title} ({activePhotoIdx + 1}/
+                        {extraAttachments.length})
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setExtraAttachments((p) => p.filter((_, i) => i !== activePhotoIdx));
+                          setActivePhotoIdx(0);
+                        }}
+                        className="text-red-600 font-semibold hover:underline cursor-pointer shrink-0 ml-2"
+                      >
+                        Remove
+                      </button>
                     </div>
-                  ))}
+                  </div>
+
+                  {/* Thumbnail Strip */}
+                  <div className="flex flex-wrap gap-2">
+                    {extraAttachments.map((att, idx) => (
+                      <button
+                        key={idx}
+                        type="button"
+                        onClick={() => setActivePhotoIdx(idx)}
+                        className={`px-3 py-1.5 rounded-lg border text-[11px] font-semibold transition cursor-pointer ${
+                          activePhotoIdx === idx
+                            ? 'bg-[#232021] text-white border-[#232021]'
+                            : 'bg-white text-slate-700 border-slate-200 hover:border-[#bd171c]'
+                        }`}
+                      >
+                        {att.title}
+                      </button>
+                    ))}
+                  </div>
                 </div>
               )}
             </div>
@@ -764,40 +854,96 @@ export default function BidSubmissionForm({
             </div>
           </div>
 
-          {/* STEP 3: Sealed Financial Quote (BOQ) */}
+          {/* STEP 3: Parameter-Aware Financial Quote with Interactive Slider */}
           <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-5">
             <div className="flex items-center justify-between gap-2 border-b border-slate-100 pb-3">
               <div className="flex items-center gap-2.5">
-                <div className="w-8 h-8 rounded-lg bg-slate-100 text-[#232021] flex items-center justify-center">
-                  <Lock className="w-4 h-4 text-[#bd171c]" />
+                <div className="w-9 h-9 rounded-xl bg-red-50 text-[#bd171c] flex items-center justify-center">
+                  <SlidersHorizontal className="w-4 h-4" />
                 </div>
                 <div>
-                  <h2 className="text-sm font-bold text-[#232021]">
-                    Step 3 — Sealed Financial Quote (BOQ)
+                  <h2 className="text-sm font-extrabold text-[#232021]">
+                    Step 3 — Sealed Financial Quote &amp; Rate Slider
                   </h2>
                   <p className="text-[11px] text-slate-500">
-                    Enter item-wise rates or total quote with applicable GST
+                    Use the interactive slider, quick budget presets, or item-wise unit rates
                   </p>
                 </div>
               </div>
-              <span className="text-[11px] font-semibold bg-slate-100 text-slate-600 px-2.5 py-1 rounded">
+              <span className="text-[11px] font-semibold bg-slate-100 text-slate-600 px-2.5 py-1 rounded-full">
                 Sealed &amp; Encrypted
               </span>
             </div>
 
-            {itemQuotes.length > 0 && (
-              <div className="space-y-2">
-                <div className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
-                  Item-wise Rate Breakup (Auto-calculates Base Quote)
+            {/* Interactive Price Slider */}
+            <div className="p-4 sm:p-5 rounded-2xl bg-slate-50 border border-slate-200 space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="text-xs font-bold text-[#232021]">
+                  Adjust Quote via Slider (Est. Budget: ₹{estBudget.toLocaleString('en-IN')})
                 </div>
-                <div className="space-y-2">
+                {variancePct !== null && (
+                  <span
+                    className={`text-[11px] font-bold px-2.5 py-0.5 rounded-full ${
+                      variancePct >= 0
+                        ? 'bg-emerald-100 text-emerald-800'
+                        : 'bg-amber-100 text-amber-800'
+                    }`}
+                  >
+                    {variancePct >= 0
+                      ? `${variancePct}% Below Budget`
+                      : `${Math.abs(variancePct)}% Above Budget`}
+                  </span>
+                )}
+              </div>
+
+              <input
+                type="range"
+                min={sliderMin}
+                max={sliderMax}
+                step={sliderStep}
+                value={Math.min(sliderMax, Math.max(sliderMin, base || estBudget))}
+                onChange={(e) => {
+                  const val = Number(e.target.value);
+                  setFinancialAmount(String(val));
+                  if (itemQuotes.length === 1 && itemQuotes[0].quantity > 0) {
+                    const unitRate = Math.round(val / itemQuotes[0].quantity);
+                    setItemQuotes([
+                      {
+                        ...itemQuotes[0],
+                        unitRate,
+                        lineTotal: Math.round(unitRate * itemQuotes[0].quantity),
+                      },
+                    ]);
+                  }
+                }}
+                className="w-full accent-[#bd171c] cursor-pointer h-2 bg-slate-200 rounded-lg"
+              />
+
+              <div className="flex items-center justify-between text-[11px] font-semibold text-slate-500">
+                <span>₹{sliderMin.toLocaleString('en-IN')}</span>
+                <span>Est: ₹{estBudget.toLocaleString('en-IN')}</span>
+                <span>₹{sliderMax.toLocaleString('en-IN')}</span>
+              </div>
+            </div>
+
+            {itemQuotes.length > 0 && (
+              <div className="space-y-2.5">
+                <div className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                  Parameter-Wise Rate Entry (Auto-calculates Base Quote)
+                </div>
+                <div className="space-y-2.5">
                   {itemQuotes.map((iq, idx) => (
                     <div
                       key={idx}
-                      className="grid grid-cols-1 sm:grid-cols-12 gap-2 items-center p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs"
+                      className="grid grid-cols-1 sm:grid-cols-12 gap-3 items-center p-3.5 rounded-xl bg-slate-50 border border-slate-200 text-xs"
                     >
-                      <div className="sm:col-span-5 font-semibold text-slate-900">{iq.itemName}</div>
-                      <div className="sm:col-span-2 text-slate-600">
+                      <div className="sm:col-span-5">
+                        <div className="font-bold text-slate-900">{iq.itemName}</div>
+                        {iq.specs && (
+                          <div className="text-[11px] text-slate-500 line-clamp-1">{iq.specs}</div>
+                        )}
+                      </div>
+                      <div className="sm:col-span-2 font-semibold text-slate-700">
                         {iq.quantity} {iq.unit}
                       </div>
                       <div className="sm:col-span-3">
@@ -818,10 +964,10 @@ export default function BidSubmissionForm({
                             const sum = copy.reduce((acc, item) => acc + item.lineTotal, 0);
                             if (sum > 0) setFinancialAmount(String(sum));
                           }}
-                          className="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs"
+                          className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white text-xs font-semibold focus:outline-none focus:ring-1 focus:ring-[#bd171c]"
                         />
                       </div>
-                      <div className="sm:col-span-2 text-right font-bold text-[#bd171c]">
+                      <div className="sm:col-span-2 text-right font-extrabold text-[#bd171c]">
                         ₹{iq.lineTotal.toLocaleString('en-IN')}
                       </div>
                     </div>
@@ -842,7 +988,7 @@ export default function BidSubmissionForm({
                   value={financialAmount}
                   onChange={(e) => setFinancialAmount(e.target.value)}
                   placeholder="e.g. 2850000"
-                  className="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-1 focus:ring-[#bd171c]"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-bold focus:outline-none focus:ring-1 focus:ring-[#bd171c]"
                 />
               </div>
               <div>
@@ -853,7 +999,7 @@ export default function BidSubmissionForm({
                   max={28}
                   value={taxPercent}
                   onChange={(e) => setTaxPercent(e.target.value)}
-                  className="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-1 focus:ring-[#bd171c]"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-bold focus:outline-none focus:ring-1 focus:ring-[#bd171c]"
                 />
               </div>
               <div className="sm:col-span-2">
@@ -871,75 +1017,76 @@ export default function BidSubmissionForm({
           </div>
         </div>
 
-        {/* Right 4 Columns: Sticky Live Summary & Submit */}
+        {/* Right 4 Columns: Sticky Stylish Summary & Submit */}
         <div className="lg:col-span-4 lg:sticky lg:top-20 space-y-4">
-          <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-4">
-            <h3 className="text-sm font-extrabold text-[#232021] border-b border-slate-100 pb-3">
-              Bid Submission Summary
-            </h3>
-
-            <div className="space-y-2 text-xs">
-              <div className="flex justify-between text-slate-600">
-                <span>Documents Attached</span>
-                <strong className="text-slate-900">
-                  {uploadedDocsCount} / {docs.length}
-                </strong>
-              </div>
-              <div className="flex justify-between text-slate-600">
-                <span>Portfolio Items</span>
-                <strong className="text-slate-900">
-                  {portfolioLinks.length + extraAttachments.length}
-                </strong>
-              </div>
-              <div className="border-t border-slate-100 pt-2.5 flex justify-between text-slate-600">
-                <span>Base Quote (excl. GST)</span>
-                <strong className="text-slate-900">₹{base.toLocaleString('en-IN')}</strong>
-              </div>
-              <div className="flex justify-between text-slate-600">
-                <span>GST ({tax}%)</span>
-                <strong className="text-slate-900">
-                  ₹{Math.max(0, total - base).toLocaleString('en-IN')}
-                </strong>
-              </div>
+          <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-md">
+            <div className="px-6 py-4 bg-[#232021] text-white flex items-center justify-between">
+              <h3 className="text-sm font-extrabold">Bid Submission Summary</h3>
+              <Lock className="w-4 h-4 text-[#e5b64a]" />
             </div>
 
-            <div className="bg-slate-50 rounded-xl p-4 border border-slate-200">
-              <div className="text-[11px] font-semibold text-slate-500">
-                Total Sealed Bid Value (incl. GST)
+            <div className="p-6 space-y-4">
+              <div className="space-y-2 text-xs">
+                <div className="flex justify-between text-slate-600">
+                  <span>Documents Attached</span>
+                  <strong className="text-slate-900">
+                    {uploadedDocsCount} / {docs.length}
+                  </strong>
+                </div>
+                <div className="flex justify-between text-slate-600">
+                  <span>Photos &amp; Portfolio</span>
+                  <strong className="text-slate-900">{portfolioCount}</strong>
+                </div>
+                <div className="border-t border-slate-100 pt-2.5 flex justify-between text-slate-600">
+                  <span>Base Quote (excl. GST)</span>
+                  <strong className="text-slate-900">₹{base.toLocaleString('en-IN')}</strong>
+                </div>
+                <div className="flex justify-between text-slate-600">
+                  <span>GST ({tax}%)</span>
+                  <strong className="text-slate-900">
+                    ₹{Math.max(0, total - base).toLocaleString('en-IN')}
+                  </strong>
+                </div>
               </div>
-              <div className="text-2xl font-extrabold text-[#bd171c] mt-0.5">
-                ₹{total.toLocaleString('en-IN')}
+
+              <div className="bg-gradient-to-br from-slate-50 to-red-50/50 rounded-xl p-4 border border-slate-200">
+                <div className="text-[11px] font-semibold text-slate-500">
+                  Total Sealed Bid Value (incl. GST)
+                </div>
+                <div className="text-2xl font-extrabold text-[#bd171c] mt-0.5">
+                  ₹{total.toLocaleString('en-IN')}
+                </div>
               </div>
+
+              <label className="flex items-start gap-2 text-[11px] text-slate-600 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={declarationAccepted}
+                  onChange={(e) => setDeclarationAccepted(e.target.checked)}
+                  className="mt-0.5 accent-[#bd171c]"
+                />
+                <span>
+                  I declare all uploaded documents &amp; quoted prices are binding for NIMS Hospital Jaipur.
+                </span>
+              </label>
+
+              <button
+                type="submit"
+                disabled={submitting || uploadingIdx !== null || uploadingExtra}
+                className="w-full py-3.5 rounded-xl bg-[#bd171c] hover:bg-[#991115] text-white font-bold text-sm transition shadow-sm cursor-pointer disabled:opacity-60 flex items-center justify-center gap-2"
+              >
+                {submitting ? (
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                ) : (
+                  <Lock className="w-4 h-4" />
+                )}
+                {submitting ? 'Booking & Sealing Bid...' : 'Book & Seal Bid'}
+              </button>
+
+              <p className="text-[11px] text-slate-400 text-center leading-relaxed">
+                Your financial quote remains encrypted until NIMS evaluation.
+              </p>
             </div>
-
-            <label className="flex items-start gap-2 text-[11px] text-slate-600 cursor-pointer">
-              <input
-                type="checkbox"
-                checked={declarationAccepted}
-                onChange={(e) => setDeclarationAccepted(e.target.checked)}
-                className="mt-0.5 accent-[#bd171c]"
-              />
-              <span>
-                I declare all uploaded documents &amp; quoted prices are binding for NIMS Hospital Jaipur.
-              </span>
-            </label>
-
-            <button
-              type="submit"
-              disabled={submitting || uploadingIdx !== null || uploadingExtra}
-              className="w-full py-3.5 rounded-xl bg-[#bd171c] hover:bg-[#991115] text-white font-bold text-sm transition shadow-sm cursor-pointer disabled:opacity-60 flex items-center justify-center gap-2"
-            >
-              {submitting ? (
-                <Loader2 className="w-4 h-4 animate-spin" />
-              ) : (
-                <Lock className="w-4 h-4" />
-              )}
-              {submitting ? 'Booking & Sealing Bid...' : 'Book & Seal Bid'}
-            </button>
-
-            <p className="text-[11px] text-slate-400 text-center leading-relaxed">
-              Your financial quote remains encrypted until NIMS evaluation.
-            </p>
           </div>
         </div>
       </form>

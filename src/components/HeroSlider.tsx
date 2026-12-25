@@ -74,7 +74,7 @@ export default function HeroSlider({ slides }: { slides: SlideItem[] }) {
               href="/register"
               className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl border border-[#bd171c] text-[#bd171c] hover:bg-red-50 text-sm font-semibold transition"
             >
-              Vendor Quick Signup
+              Vendor Registration
             </Link>
           </div>
         </div>
@@ -83,9 +83,9 @@ export default function HeroSlider({ slides }: { slides: SlideItem[] }) {
         <div className="lg:col-span-6 relative">
           <div className="relative rounded-3xl overflow-hidden border border-slate-200 shadow-xl bg-white p-2">
             <img
-              src={current.imageUrl || '/images/nims-hero-campus.svg'}
+              src={current.imageUrl || '/images/nims-hero-ra.jpg'}
               alt={current.title}
-              className="w-full h-[280px] sm:h-[340px] object-cover rounded-2xl"
+              className="w-full aspect-[3/2] max-h-[480px] object-cover rounded-2xl"
             />
           </div>
 
