@@ -19,6 +19,7 @@ import {
 } from 'lucide-react';
 import { BidStatusBadge } from '@/components/StatusBadge';
 import { DetailShimmer } from '@/components/Shimmer';
+import PointList from '@/components/PointList';
 
 interface BidDetail {
   _id: string;
@@ -242,64 +243,77 @@ export default function VendorBidDetailPage() {
       </div>
 
       {/* Items & Specs */}
-      <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-3">
+      <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-4">
         <h2 className="text-sm font-bold text-[#232021]">Items &amp; Technical Specifications</h2>
-        <div className="overflow-x-auto border border-slate-200 rounded-xl">
-          <table className="w-full text-left text-xs">
-            <thead className="bg-slate-50 text-slate-500 uppercase">
-              <tr>
-                <th className="px-4 py-2.5 font-semibold">Item Name</th>
-                <th className="px-4 py-2.5 font-semibold">Qty</th>
-                <th className="px-4 py-2.5 font-semibold">Unit</th>
-                <th className="px-4 py-2.5 font-semibold">Specifications</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100">
-              {bid.items.map((it, i) => (
-                <tr key={i}>
-                  <td className="px-4 py-3 font-semibold text-slate-900">{it.name}</td>
-                  <td className="px-4 py-3 text-slate-700">{it.quantity}</td>
-                  <td className="px-4 py-3 text-slate-700">{it.unit}</td>
-                  <td className="px-4 py-3 text-slate-600">{it.specs}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </div>
-
-      {/* Consignee & Docs */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-3">
-          <h2 className="text-sm font-bold text-[#232021] flex items-center gap-1.5">
-            <MapPin className="w-4 h-4 text-[#bd171c]" /> Consignee &amp; Delivery
-          </h2>
-          {bid.consignees.map((c, i) => (
-            <div key={i} className="p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs space-y-1">
-              <div className="font-bold text-slate-900">{c.location}</div>
-              <div className="text-slate-600">{c.address}</div>
-              <div className="text-slate-500">
-                Qty: {c.quantity} • Delivery within {c.deliveryDays} days
+        <div className="space-y-3">
+          {bid.items.map((it, i) => (
+            <div key={i} className="rounded-xl border border-slate-200 overflow-hidden">
+              <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 bg-slate-50 border-b border-slate-200">
+                <span className="font-bold text-xs sm:text-sm text-slate-900">
+                  {i + 1}. {it.name}
+                </span>
+                <span className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-white border border-slate-200 text-xs font-bold text-[#bd171c]">
+                  Qty: {it.quantity} {it.unit}
+                </span>
+              </div>
+              <div className="p-4 bg-white">
+                <div className="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-2">
+                  Technical Specifications
+                </div>
+                <PointList text={it.specs} columns={2} className="text-xs text-slate-600" />
               </div>
             </div>
           ))}
         </div>
+      </div>
 
-        <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-3">
-          <h2 className="text-sm font-bold text-[#232021] flex items-center gap-1.5">
-            <ShieldCheck className="w-4 h-4 text-[#bd171c]" /> Required Documents &amp; Terms
-          </h2>
-          <ul className="space-y-1.5 text-xs text-slate-700">
-            {bid.requiredDocs.map((d, i) => (
-              <li key={i} className="flex items-center gap-2">
-                <span className="w-1.5 h-1.5 rounded-full bg-[#bd171c]" />
-                {d}
-              </li>
-            ))}
-          </ul>
-          <div className="pt-2 border-t border-slate-100 text-xs text-slate-600">
-            {bid.termsAndConditions}
-          </div>
+      {/* Consignee & Delivery */}
+      <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-3">
+        <h2 className="text-sm font-bold text-[#232021] flex items-center gap-1.5">
+          <MapPin className="w-4 h-4 text-[#bd171c]" /> Consignee &amp; Delivery
+        </h2>
+        <div
+          className={`grid gap-3 ${
+            bid.consignees.length === 1 ? 'grid-cols-1' : 'grid-cols-1 sm:grid-cols-2'
+          }`}
+        >
+          {bid.consignees.map((c, i) => (
+            <div
+              key={i}
+              className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 text-xs flex flex-wrap items-center justify-between gap-2"
+            >
+              <div>
+                <div className="font-bold text-slate-900">{c.location}</div>
+                <div className="text-slate-600 mt-0.5">{c.address}</div>
+              </div>
+              <div className="text-slate-700 bg-white px-3 py-1.5 rounded-lg border border-slate-200">
+                Qty: <strong>{c.quantity}</strong> • Delivery within{' '}
+                <strong>{c.deliveryDays} days</strong>
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      {/* Required Documents & Terms */}
+      <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-4">
+        <h2 className="text-sm font-bold text-[#232021] flex items-center gap-1.5">
+          <ShieldCheck className="w-4 h-4 text-[#bd171c]" /> Required Documents &amp; Terms
+        </h2>
+        <ul className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 text-xs text-slate-700">
+          {bid.requiredDocs.map((d, i) => (
+            <li
+              key={i}
+              className="flex items-start gap-2 px-3 py-2 rounded-xl bg-slate-50 border border-slate-100"
+            >
+              <span className="w-1.5 h-1.5 rounded-full bg-[#bd171c] mt-1.5 shrink-0" />
+              <span>{d}</span>
+            </li>
+          ))}
+        </ul>
+        <div className="pt-3 border-t border-slate-100">
+          <div className="text-xs font-bold text-slate-900 mb-2">Terms &amp; Conditions:</div>
+          <PointList text={bid.termsAndConditions} columns={2} className="text-xs text-slate-600" />
         </div>
       </div>
 

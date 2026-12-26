@@ -357,9 +357,99 @@ export default function EditBidPage() {
           ))}
         </div>
 
+        {/* Consignees */}
+        <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-4">
+          <div className="flex items-center justify-between">
+            <h2 className="text-base font-bold text-[#232021]">
+              3. Delivery / Work Locations (Consignees)
+            </h2>
+            <button
+              type="button"
+              onClick={() =>
+                setConsignees([
+                  ...consignees,
+                  {
+                    location: '',
+                    address: 'NH-11C, Jaipur - 303121',
+                    quantity: 1,
+                    deliveryDays: 30,
+                  },
+                ])
+              }
+              className="inline-flex items-center gap-1 text-xs font-bold text-[#bd171c] hover:underline cursor-pointer"
+            >
+              <Plus className="w-3.5 h-3.5" /> Add Consignee
+            </button>
+          </div>
+          {consignees.map((c, idx) => (
+            <div
+              key={idx}
+              className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-center"
+            >
+              <input
+                type="text"
+                value={c.location}
+                onChange={(e) => {
+                  const copy = [...consignees];
+                  copy[idx].location = e.target.value;
+                  setConsignees(copy);
+                }}
+                placeholder="Location / Block Name"
+                className="sm:col-span-4 px-3 py-2 rounded-lg border border-slate-300 text-xs bg-white"
+              />
+              <input
+                type="text"
+                value={c.address}
+                onChange={(e) => {
+                  const copy = [...consignees];
+                  copy[idx].address = e.target.value;
+                  setConsignees(copy);
+                }}
+                placeholder="Address"
+                className="sm:col-span-4 px-3 py-2 rounded-lg border border-slate-300 text-xs bg-white"
+              />
+              <input
+                type="number"
+                min={1}
+                value={c.quantity}
+                onChange={(e) => {
+                  const copy = [...consignees];
+                  copy[idx].quantity = Number(e.target.value);
+                  setConsignees(copy);
+                }}
+                placeholder="Qty"
+                className="sm:col-span-1 px-2 py-2 rounded-lg border border-slate-300 text-xs bg-white"
+              />
+              <input
+                type="number"
+                min={1}
+                value={c.deliveryDays}
+                onChange={(e) => {
+                  const copy = [...consignees];
+                  copy[idx].deliveryDays = Number(e.target.value);
+                  setConsignees(copy);
+                }}
+                placeholder="Days"
+                className="sm:col-span-2 px-2.5 py-2 rounded-lg border border-slate-300 text-xs bg-white"
+              />
+              <div className="sm:col-span-1 flex justify-end">
+                {consignees.length > 1 && (
+                  <button
+                    type="button"
+                    onClick={() => setConsignees(consignees.filter((_, i) => i !== idx))}
+                    className="text-red-600 p-1.5 hover:bg-red-50 rounded-lg cursor-pointer"
+                  >
+                    <Trash2 className="w-4 h-4" />
+                  </button>
+                )}
+              </div>
+            </div>
+          ))}
+        </div>
+
         {/* Terms & Docs */}
         <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-4">
-          <h2 className="text-base font-bold text-[#232021]">3. Required Docs, Tender PDF &amp; Terms</h2>
+          <h2 className="text-base font-bold text-[#232021]">4. Required Docs, Tender PDF &amp; Terms</h2>
           <div className="flex flex-wrap gap-2">
             {requiredDocs.map((d, idx) => (
               <span key={idx} className="px-3 py-1 rounded-full bg-slate-100 text-xs font-semibold">

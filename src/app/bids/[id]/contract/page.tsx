@@ -5,6 +5,7 @@ import { useParams } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { ArrowLeft, Award, Printer } from 'lucide-react';
 import { DetailShimmer } from '@/components/Shimmer';
+import PointList from '@/components/PointList';
 
 interface ContractData {
   bid: {
@@ -205,7 +206,7 @@ export default function ContractDocumentPage() {
                     <td className="px-3 py-2.5 text-slate-500">{idx + 1}</td>
                     <td className="px-3 py-2.5">
                       <div className="font-bold text-slate-900">{item.name}</div>
-                      <div className="text-[11px] text-slate-500">{item.specs}</div>
+                      <PointList text={item.specs} className="text-[11px] text-slate-500 mt-1" />
                     </td>
                     <td className="px-3 py-2.5 text-slate-700">
                       {item.quantity} {item.unit}
@@ -252,9 +253,9 @@ export default function ContractDocumentPage() {
         </div>
 
         {/* General Terms */}
-        <div className="text-[11px] text-slate-600 border-t border-slate-200 pt-4 space-y-1">
+        <div className="text-[11px] text-slate-600 border-t border-slate-200 pt-4 space-y-1.5">
           <div className="font-bold text-slate-800">General Contract Conditions:</div>
-          <p>{bid.termsAndConditions}</p>
+          <PointList text={bid.termsAndConditions} className="text-[11px] text-slate-600" />
         </div>
 
         {/* Footer Signature / Electronic Stamp */}

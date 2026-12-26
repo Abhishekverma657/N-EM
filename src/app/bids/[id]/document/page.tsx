@@ -5,6 +5,7 @@ import { useParams } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { ArrowLeft, Printer } from 'lucide-react';
 import { DetailShimmer } from '@/components/Shimmer';
+import PointList from '@/components/PointList';
 
 interface BidDocumentData {
   _id: string;
@@ -279,11 +280,13 @@ export default function BidDocumentPage() {
             <tbody>
               {bid.items.map((item, idx) => (
                 <tr key={idx}>
-                  <td className="border border-slate-800 p-2">{idx + 1}</td>
-                  <td className="border border-slate-800 p-2 font-semibold">{item.name}</td>
-                  <td className="border border-slate-800 p-2">{item.quantity}</td>
-                  <td className="border border-slate-800 p-2">{item.unit}</td>
-                  <td className="border border-slate-800 p-2">{item.specs || 'As per NIMS standard'}</td>
+                  <td className="border border-slate-800 p-2 align-top">{idx + 1}</td>
+                  <td className="border border-slate-800 p-2 font-semibold align-top">{item.name}</td>
+                  <td className="border border-slate-800 p-2 align-top">{item.quantity}</td>
+                  <td className="border border-slate-800 p-2 align-top">{item.unit}</td>
+                  <td className="border border-slate-800 p-2 align-top">
+                    <PointList text={item.specs || 'As per NIMS standard'} className="text-xs text-slate-800" />
+                  </td>
                 </tr>
               ))}
             </tbody>
@@ -324,9 +327,7 @@ export default function BidDocumentPage() {
           <h2 className="font-extrabold text-[#232021]">
             क्रेता द्वारा जोड़ी गई बिड की विशेष शर्तें / Buyer Added Bid Specific Terms &amp; Conditions
           </h2>
-          <p className="text-slate-700 leading-relaxed whitespace-pre-line">
-            {bid.termsAndConditions}
-          </p>
+          <PointList text={bid.termsAndConditions} className="text-xs text-slate-700" />
           {bid.corrigendums && bid.corrigendums.length > 0 && (
             <div className="pt-2 border-t border-slate-200 space-y-1">
               <div className="font-bold">Corrigendums / Amendments:</div>

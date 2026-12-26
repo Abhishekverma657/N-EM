@@ -16,33 +16,46 @@ export interface SlideItem {
 export default function HeroSlider({ slides }: { slides: SlideItem[] }) {
   const [index, setIndex] = useState(0);
 
+  function goTo(nextIndex: number) {
+    setIndex(nextIndex);
+  }
+
   useEffect(() => {
     if (slides.length <= 1) return;
     const timer = setInterval(() => {
       setIndex((prev) => (prev + 1) % slides.length);
-    }, 6000);
+    }, 3500);
     return () => clearInterval(timer);
   }, [slides.length]);
 
   const current = slides[index] || slides[0];
   if (!current) return null;
 
+  const isRegCta =
+    current.ctaHref === '/register' || /sign\s*up/i.test(current.ctaLabel || '');
+  const buttonLabel = isRegCta
+    ? 'Vendor Registration'
+    : current.ctaLabel || 'Explore Work Orders';
+  const buttonHref = isRegCta ? '/register' : current.ctaHref || '/bids';
+
   return (
     <section className="bg-gradient-to-br from-white via-[#fff8f8] to-[#f1f5f9] border-b border-slate-200 relative overflow-hidden">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 py-10 lg:py-14 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
         <div className="lg:col-span-6 space-y-5">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-red-50 border border-red-200 text-[#bd171c] text-xs font-bold uppercase tracking-wider">
-            <ShieldCheck className="w-4 h-4" />
-            {current.badge}
+          <div key={index} className="space-y-4 animate-hero-fade">
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-red-50 border border-red-200 text-[#bd171c] text-xs font-bold uppercase tracking-wider">
+              <ShieldCheck className="w-4 h-4" />
+              {current.badge}
+            </div>
+
+            <h1 className="text-3xl sm:text-4xl lg:text-[42px] font-extrabold text-[#232021] leading-tight">
+              {current.title}
+            </h1>
+
+            <p className="text-slate-600 text-sm sm:text-base leading-relaxed">
+              {current.subtitle}
+            </p>
           </div>
-
-          <h1 className="text-3xl sm:text-4xl lg:text-[42px] font-extrabold text-[#232021] leading-tight">
-            {current.title}
-          </h1>
-
-          <p className="text-slate-600 text-sm sm:text-base leading-relaxed">
-            {current.subtitle}
-          </p>
 
           {/* Quick Search Bar */}
           <form action="/bids" method="GET" className="flex flex-col sm:flex-row gap-2.5 max-w-xl">
@@ -51,7 +64,7 @@ export default function HeroSlider({ slides }: { slides: SlideItem[] }) {
               <input
                 type="text"
                 name="q"
-                placeholder="Search Bid No., MRI, Building Construction, Surgical..."
+                placeholder="Search Work Order No., MRI, Building Construction, Surgical..."
                 className="w-full pl-10 pr-4 py-3 rounded-xl border border-slate-300 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-[#bd171c] shadow-sm"
               />
             </div>
@@ -63,18 +76,12 @@ export default function HeroSlider({ slides }: { slides: SlideItem[] }) {
             </button>
           </form>
 
-          <div className="flex flex-wrap items-center gap-3 pt-1">
+          <div className="pt-1">
             <Link
-              href={current.ctaHref || '/bids'}
-              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#232021] hover:bg-slate-800 text-white text-sm font-semibold transition"
+              href={buttonHref}
+              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#232021] hover:bg-[#bd171c] text-white text-sm font-semibold transition shadow-sm"
             >
-              {current.ctaLabel || 'Explore Tenders'}
-            </Link>
-            <Link
-              href="/register"
-              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl border border-[#bd171c] text-[#bd171c] hover:bg-red-50 text-sm font-semibold transition"
-            >
-              Vendor Registration
+              {buttonLabel}
             </Link>
           </div>
         </div>
@@ -82,11 +89,18 @@ export default function HeroSlider({ slides }: { slides: SlideItem[] }) {
         {/* Slide Image & Controls */}
         <div className="lg:col-span-6 relative">
           <div className="relative rounded-3xl overflow-hidden border border-slate-200 shadow-xl bg-white p-2">
-            <img
-              src={current.imageUrl || '/images/nims-hero-ra.jpg'}
-              alt={current.title}
-              className="w-full aspect-[3/2] max-h-[480px] object-cover rounded-2xl"
-            />
+            <div className="relative w-full aspect-[3/2] max-h-[480px] rounded-2xl overflow-hidden bg-slate-100">
+              {slides.map((s, i) => (
+                <img
+                  key={i}
+                  src={s.imageUrl || '/images/nims-hero-ra.jpg'}
+                  alt={s.title}
+                  className={`absolute inset-0 w-full h-full object-cover transition-opacity duration-700 ease-in-out ${
+                    i === index ? 'opacity-100 z-10' : 'opacity-0 z-0 pointer-events-none'
+                  }`}
+                />
+              ))}
+            </div>
           </div>
 
           {slides.length > 1 && (
@@ -95,7 +109,7 @@ export default function HeroSlider({ slides }: { slides: SlideItem[] }) {
                 {slides.map((_, i) => (
                   <button
                     key={i}
-                    onClick={() => setIndex(i)}
+                    onClick={() => goTo(i)}
                     aria-label={`Slide ${i + 1}`}
                     className={`h-2.5 rounded-full transition-all cursor-pointer ${
                       i === index ? 'w-8 bg-[#bd171c]' : 'w-2.5 bg-slate-300 hover:bg-slate-400'
@@ -105,14 +119,14 @@ export default function HeroSlider({ slides }: { slides: SlideItem[] }) {
               </div>
               <div className="flex items-center gap-2">
                 <button
-                  onClick={() => setIndex((index - 1 + slides.length) % slides.length)}
+                  onClick={() => goTo((index - 1 + slides.length) % slides.length)}
                   className="p-2 rounded-full bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 shadow-sm cursor-pointer"
                   aria-label="Previous Slide"
                 >
                   <ChevronLeft className="w-4 h-4" />
                 </button>
                 <button
-                  onClick={() => setIndex((index + 1) % slides.length)}
+                  onClick={() => goTo((index + 1) % slides.length)}
                   className="p-2 rounded-full bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 shadow-sm cursor-pointer"
                   aria-label="Next Slide"
                 >
