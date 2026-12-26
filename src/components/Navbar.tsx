@@ -183,8 +183,10 @@ export default function Navbar() {
           </Link>
 
           <Link
-            href="/#how-it-works"
-            className="hover:text-[#bd171c] transition flex items-center gap-1"
+            href="/how-it-works"
+            className={`hover:text-[#bd171c] transition flex items-center gap-1 ${
+              pathname === '/how-it-works' ? 'text-[#bd171c] font-bold' : ''
+            }`}
           >
             <HelpCircle className="w-3.5 h-3.5 text-slate-400" />
             How It Works
@@ -308,7 +310,7 @@ export default function Navbar() {
           <Link href="/projects" onClick={() => setMobileOpen(false)} className="block py-1.5 font-medium">
             Completed Projects
           </Link>
-          <Link href="/#how-it-works" onClick={() => setMobileOpen(false)} className="block py-1.5 font-medium">
+          <Link href="/how-it-works" onClick={() => setMobileOpen(false)} className="block py-1.5 font-medium">
             How It Works
           </Link>
           {user?.role === 'VENDOR' && (
