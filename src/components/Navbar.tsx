@@ -53,7 +53,7 @@ export default function Navbar() {
   if (
     pathname.startsWith('/admin') ||
     pathname.startsWith('/vendor') ||
-    pathname === '/login' ||
+    pathname.startsWith('/login') ||
     pathname === '/register' ||
     pathname.endsWith('/document') ||
     pathname.endsWith('/contract')

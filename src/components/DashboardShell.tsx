@@ -48,7 +48,7 @@ export default function DashboardShell({
 
   async function handleLogout() {
     await fetch('/api/auth/logout', { method: 'POST' });
-    router.push('/login');
+    router.push(role === 'ADMIN' ? '/login/admin' : '/login');
     router.refresh();
   }
 

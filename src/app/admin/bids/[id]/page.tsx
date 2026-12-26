@@ -324,6 +324,24 @@ export default function AdminBidEvaluationPage() {
               )}
             </>
           )}
+          {bid.status !== 'AWARDED' && bid.status !== 'CANCELLED' && submissions.length > 0 && (
+            <button
+              onClick={() =>
+                setStageConfirm({
+                  action: 'SHORTLIST_TOP_3',
+                  title: 'Shortlist Top 3 Vendors for On-Table Discussion',
+                  description:
+                    'Automatically shortlists the lowest 3 eligible bids (L1, L2, L3), notifies them via email, and prepares them for On-Table Discussion & Final Work Order Approval.',
+                  confirmLabel: 'Shortlist Top 3 & Notify',
+                  tone: 'amber',
+                })
+              }
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-[#232021] text-xs font-bold cursor-pointer"
+            >
+              <Award className="w-3.5 h-3.5" />
+              Shortlist Top 3 (On-Table Discussion)
+            </button>
+          )}
           {bid.status !== 'AWARDED' && bid.status !== 'CANCELLED' && (
             <button
               onClick={() => setCancelModalOpen(true)}
@@ -393,6 +411,7 @@ export default function AdminBidEvaluationPage() {
                 </span>
                 {[
                   { key: 'ALL', label: `All (${submissions.length})` },
+                  { key: 'SHORTLISTED', label: `Shortlisted (${submissions.filter((s) => s.status === 'SHORTLISTED').length})` },
                   { key: 'SUBMITTED', label: 'Submitted' },
                   { key: 'SUBMITTED_PROVISIONAL', label: 'Provisional' },
                   { key: 'TECH_QUALIFIED', label: 'Tech Qualified' },
@@ -562,13 +581,25 @@ export default function AdminBidEvaluationPage() {
                               Quick Verify KYC
                             </button>
                           )}
-                          {(bid.status === 'TECH_EVALUATION' || bid.status === 'LIVE') &&
+                          {(bid.status === 'TECH_EVALUATION' || bid.status === 'LIVE' || bid.status === 'FIN_EVALUATION') &&
                             sub.status !== 'AWARDED' && (
                               <>
-                                {sub.status === 'TECH_QUALIFIED' ? (
-                                  <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-100 text-emerald-800 font-bold">
-                                    <CheckCircle2 className="w-3 h-3" /> Qualified ✓
+                                {sub.status === 'SHORTLISTED' ? (
+                                  <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-amber-100 text-amber-900 font-bold">
+                                    <Award className="w-3 h-3" /> Shortlisted (On-Table) ✓
                                   </span>
+                                ) : sub.status === 'TECH_QUALIFIED' ? (
+                                  <>
+                                    <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-100 text-emerald-800 font-bold">
+                                      <CheckCircle2 className="w-3 h-3" /> Qualified ✓
+                                    </span>
+                                    <button
+                                      onClick={() => handleTechDecision(sub._id, 'SHORTLISTED' as 'TECH_QUALIFIED')}
+                                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-amber-50 border border-amber-300 text-amber-800 font-bold hover:bg-amber-100 cursor-pointer"
+                                    >
+                                      Shortlist (On-Table)
+                                    </button>
+                                  </>
                                 ) : sub.status === 'TECH_DISQUALIFIED' ? (
                                   <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-red-100 text-red-800 font-bold">
                                     <XCircle className="w-3 h-3" /> Disqualified
@@ -582,6 +613,12 @@ export default function AdminBidEvaluationPage() {
                                       <CheckCircle2 className="w-3 h-3" /> Qualify
                                     </button>
                                     <button
+                                      onClick={() => handleTechDecision(sub._id, 'SHORTLISTED' as 'TECH_QUALIFIED')}
+                                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-amber-50 border border-amber-300 text-amber-800 font-bold hover:bg-amber-100 cursor-pointer"
+                                    >
+                                      Shortlist (On-Table)
+                                    </button>
+                                    <button
                                       onClick={() => handleTechDecision(sub._id, 'TECH_DISQUALIFIED')}
                                       className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-red-50 border border-red-200 text-red-700 font-bold hover:bg-red-100 cursor-pointer"
                                     >
@@ -591,8 +628,9 @@ export default function AdminBidEvaluationPage() {
                                 )}
                               </>
                             )}
-                          {(bid.status === 'FIN_EVALUATION' || bid.status === 'RA_LIVE') &&
-                            sub.status === 'TECH_QUALIFIED' && (
+                          {bid.status !== 'AWARDED' &&
+                            bid.status !== 'CANCELLED' &&
+                            (sub.status === 'SHORTLISTED' || sub.status === 'TECH_QUALIFIED') && (
                               <button
                                 onClick={() => setAwardTarget(sub)}
                                 className="inline-flex items-center gap-1 px-3 py-1 rounded-lg bg-[#bd171c] hover:bg-[#991115] text-white font-bold cursor-pointer"
@@ -784,13 +822,14 @@ export default function AdminBidEvaluationPage() {
         bidNumber={bid.bidNumber}
         quotedAmount={awardTarget?.raCurrentAmount ?? awardTarget?.totalAmount ?? 0}
         onClose={() => setAwardTarget(null)}
-        onConfirm={(finalAmount) => {
+        onConfirm={(finalAmount, onTableNotes) => {
           if (!awardTarget) return;
           const targetId = awardTarget._id;
           setAwardTarget(null);
           runBidAction('AWARD_BID', {
             submissionId: targetId,
             customAwardAmount: finalAmount,
+            onTableNotes,
           });
         }}
       />

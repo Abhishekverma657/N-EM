@@ -2,41 +2,85 @@
 
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { Suspense, useState } from 'react';
-import { ArrowLeft, CheckCircle2, Eye, EyeOff, Loader2, Lock, Mail, ShieldCheck } from 'lucide-react';
+import { Suspense, useEffect, useState } from 'react';
+import {
+  ArrowLeft,
+  CheckCircle2,
+  KeyRound,
+  Loader2,
+  Phone,
+  ShieldCheck,
+} from 'lucide-react';
+import { toast } from '@/components/Toaster';
 
-function LoginForm() {
+function VendorOtpLoginForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const redirect = searchParams.get('redirect');
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const [showPassword, setShowPassword] = useState(false);
+
+  const [phone, setPhone] = useState('');
+  const [otp, setOtp] = useState('');
+  const [step, setStep] = useState<'PHONE' | 'OTP'>('PHONE');
+  const [cooldown, setCooldown] = useState(0);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
 
-  async function handleLogin(e: React.FormEvent) {
-    e.preventDefault();
+  useEffect(() => {
+    if (cooldown <= 0) return;
+    const t = setTimeout(() => setCooldown((c) => c - 1), 1000);
+    return () => clearTimeout(t);
+  }, [cooldown]);
+
+  async function handleSendOtp(e?: React.FormEvent) {
+    if (e) e.preventDefault();
     setError('');
+    if (phone.length !== 10) {
+      setError('Enter a valid 10-digit registered mobile number.');
+      return;
+    }
     setLoading(true);
     try {
-      const res = await fetch('/api/auth/login', {
+      const res = await fetch('/api/auth/otp/send', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email, password }),
+        body: JSON.stringify({ phone }),
       });
       const data = await res.json();
       if (!res.ok) {
-        setError(data.error || 'Invalid email or password.');
+        setError(data.error || 'Failed to send OTP.');
+        toast.error(data.error || 'Failed to send OTP.');
         return;
       }
-      if (redirect) {
-        router.push(redirect);
-      } else if (data.user.role === 'ADMIN') {
-        router.push('/admin');
-      } else {
-        router.push('/vendor');
+      setStep('OTP');
+      setCooldown(30);
+      toast.success(data.message || 'OTP sent via SMS!');
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function handleVerifyOtp(e: React.FormEvent) {
+    e.preventDefault();
+    setError('');
+    if (otp.length !== 6) {
+      setError('Enter the 6-digit OTP received on your phone.');
+      return;
+    }
+    setLoading(true);
+    try {
+      const res = await fetch('/api/auth/otp/verify', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ phone, otp }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setError(data.error || 'Invalid OTP.');
+        toast.error(data.error || 'Invalid OTP.');
+        return;
       }
+      toast.success('Login successful! Welcome to NeM.');
+      router.push(redirect || '/vendor');
       router.refresh();
     } finally {
       setLoading(false);
@@ -58,9 +102,11 @@ function LoginForm() {
             </Link>
 
             <div className="flex items-center gap-2.5 pt-2">
-              <span className="inline-flex items-center justify-center w-10 h-10 rounded-xl bg-[#bd171c] text-white font-extrabold text-xl">
-                +
-              </span>
+              <img
+                src="/nims-favicon.png"
+                alt="NIMS Hospital"
+                className="w-10 h-10 rounded-xl object-contain bg-white p-1"
+              />
               <div>
                 <div className="flex items-baseline tracking-tight leading-none">
                   <span className="text-2xl font-black text-[#bd171c]">N</span>
@@ -75,17 +121,17 @@ function LoginForm() {
 
             <div>
               <h2 className="text-xl font-bold leading-snug">
-                NIMS Hospital Jaipur e-Procurement &amp; Bidding
+                Vendor Portal — Secure Mobile OTP Login
               </h2>
               <p className="text-xs text-slate-300 mt-2 leading-relaxed">
-                Single secure sign-in for NIMS Procurement Admin and Registered Vendors.
+                Sign in instantly using your registered 10-digit mobile number and DLT-verified SMS OTP.
               </p>
             </div>
 
             <ul className="space-y-2.5 text-xs text-slate-300 pt-2">
               <li className="flex items-center gap-2">
                 <CheckCircle2 className="w-4 h-4 text-[#e5b64a] shrink-0" />
-                Sealed Two-Envelope Tendering
+                One-Tap SMS OTP Authentication
               </li>
               <li className="flex items-center gap-2">
                 <CheckCircle2 className="w-4 h-4 text-[#e5b64a] shrink-0" />
@@ -93,7 +139,7 @@ function LoginForm() {
               </li>
               <li className="flex items-center gap-2">
                 <CheckCircle2 className="w-4 h-4 text-[#e5b64a] shrink-0" />
-                Live Reverse Auction &amp; Audit Trail
+                Track Work Orders &amp; Live Auctions
               </li>
             </ul>
           </div>
@@ -103,15 +149,17 @@ function LoginForm() {
           </div>
         </div>
 
-        {/* Right Login Form */}
+        {/* Right OTP Login Form */}
         <div className="md:col-span-7 p-8 sm:p-10 flex flex-col justify-center">
           <div className="mb-6">
             <div className="inline-flex items-center gap-1.5 text-xs font-bold text-[#bd171c] uppercase tracking-wider mb-1">
-              <ShieldCheck className="w-4 h-4" /> Secure Access
+              <ShieldCheck className="w-4 h-4" /> Vendor OTP Access
             </div>
-            <h1 className="text-2xl font-extrabold text-[#232021]">Sign In to NeM</h1>
+            <h1 className="text-2xl font-extrabold text-[#232021]">Vendor Sign In</h1>
             <p className="text-xs text-slate-500 mt-1">
-              Enter your registered email and password to continue
+              {step === 'PHONE'
+                ? 'Enter your registered 10-digit mobile number to receive a 6-digit OTP'
+                : `Enter the 6-digit OTP sent to +91 ${phone}`}
             </p>
           </div>
 
@@ -121,64 +169,112 @@ function LoginForm() {
             </div>
           )}
 
-          <form onSubmit={handleLogin} className="space-y-4">
-            <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-                Email Address
-              </label>
-              <div className="relative">
-                <Mail className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
-                <input
-                  type="email"
-                  required
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  placeholder="you@company.com"
-                  className="w-full pl-10 pr-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-[#bd171c] focus:border-transparent focus:outline-none"
-                />
+          {step === 'PHONE' ? (
+            <form onSubmit={handleSendOtp} className="space-y-4">
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+                  Registered Mobile Number (10 digits)
+                </label>
+                <div className="relative flex">
+                  <span className="inline-flex items-center px-3.5 rounded-l-xl border border-r-0 border-slate-300 bg-slate-50 text-xs font-bold text-slate-600">
+                    +91
+                  </span>
+                  <div className="relative flex-1">
+                    <Phone className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                    <input
+                      type="tel"
+                      inputMode="numeric"
+                      maxLength={10}
+                      required
+                      value={phone}
+                      onChange={(e) => setPhone(e.target.value.replace(/\D/g, '').slice(0, 10))}
+                      placeholder="98XXXXXXXX"
+                      className="w-full pl-9 pr-3.5 py-2.5 rounded-r-xl border border-slate-300 text-sm font-semibold focus:ring-2 focus:ring-[#bd171c] focus:border-transparent focus:outline-none"
+                    />
+                  </div>
+                </div>
               </div>
-            </div>
 
-            <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-                Password
-              </label>
-              <div className="relative">
-                <Lock className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
-                <input
-                  type={showPassword ? 'text' : 'password'}
-                  required
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  placeholder="••••••••"
-                  className="w-full pl-10 pr-10 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-[#bd171c] focus:border-transparent focus:outline-none"
-                />
-                <button
-                  type="button"
-                  onClick={() => setShowPassword(!showPassword)}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 cursor-pointer"
-                  aria-label="Toggle Password Visibility"
-                >
-                  {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                </button>
+              <button
+                type="submit"
+                disabled={loading || phone.length !== 10}
+                className="w-full py-3 rounded-xl bg-[#bd171c] hover:bg-[#991115] text-white font-bold text-sm transition shadow-sm cursor-pointer disabled:opacity-60 flex items-center justify-center gap-2"
+              >
+                {loading && <Loader2 className="w-4 h-4 animate-spin" />}
+                {loading ? 'Sending OTP...' : 'Send Login OTP'}
+              </button>
+            </form>
+          ) : (
+            <form onSubmit={handleVerifyOtp} className="space-y-4">
+              <div>
+                <div className="flex items-center justify-between mb-1.5">
+                  <label className="block text-xs font-semibold text-slate-700">
+                    6-Digit SMS OTP
+                  </label>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setStep('PHONE');
+                      setOtp('');
+                      setError('');
+                    }}
+                    className="text-[11px] font-bold text-[#bd171c] hover:underline cursor-pointer"
+                  >
+                    Change Number
+                  </button>
+                </div>
+                <div className="relative">
+                  <KeyRound className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                  <input
+                    type="text"
+                    inputMode="numeric"
+                    maxLength={6}
+                    required
+                    value={otp}
+                    onChange={(e) => setOtp(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                    placeholder="Enter 6-digit OTP"
+                    className="w-full pl-10 pr-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-bold tracking-[0.25em] focus:ring-2 focus:ring-[#bd171c] focus:border-transparent focus:outline-none"
+                  />
+                </div>
               </div>
-            </div>
 
-            <button
-              type="submit"
-              disabled={loading}
-              className="w-full py-3 rounded-xl bg-[#bd171c] hover:bg-[#991115] text-white font-bold text-sm transition shadow-sm cursor-pointer disabled:opacity-60 flex items-center justify-center gap-2"
-            >
-              {loading && <Loader2 className="w-4 h-4 animate-spin" />}
-              {loading ? 'Signing in...' : 'Sign In'}
-            </button>
-          </form>
+              <button
+                type="submit"
+                disabled={loading || otp.length !== 6}
+                className="w-full py-3 rounded-xl bg-[#bd171c] hover:bg-[#991115] text-white font-bold text-sm transition shadow-sm cursor-pointer disabled:opacity-60 flex items-center justify-center gap-2"
+              >
+                {loading && <Loader2 className="w-4 h-4 animate-spin" />}
+                {loading ? 'Verifying OTP...' : 'Verify & Sign In'}
+              </button>
+
+              <div className="text-center">
+                {cooldown > 0 ? (
+                  <span className="text-xs text-slate-400">Resend OTP in {cooldown}s</span>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => handleSendOtp()}
+                    disabled={loading}
+                    className="text-xs font-bold text-[#bd171c] hover:underline cursor-pointer"
+                  >
+                    Resend OTP
+                  </button>
+                )}
+              </div>
+            </form>
+          )}
 
           <div className="mt-6 pt-5 border-t border-slate-100 text-center space-y-2">
             <p className="text-xs text-slate-500">
               New Vendor?{' '}
               <Link href="/register" className="text-[#bd171c] font-bold hover:underline">
-                Quick Register &amp; Bid Immediately
+                Complete Vendor Registration →
+              </Link>
+            </p>
+            <p className="text-[11px] text-slate-400">
+              NIMS Procurement Admin?{' '}
+              <Link href="/login/admin" className="text-slate-700 font-semibold hover:text-[#bd171c] hover:underline">
+                Admin Login
               </Link>
             </p>
           </div>
@@ -191,7 +287,7 @@ function LoginForm() {
 export default function LoginPage() {
   return (
     <Suspense fallback={<div className="min-h-screen flex items-center justify-center text-sm text-slate-500">Loading...</div>}>
-      <LoginForm />
+      <VendorOtpLoginForm />
     </Suspense>
   );
 }

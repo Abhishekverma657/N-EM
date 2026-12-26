@@ -5,6 +5,7 @@ import User from '@/models/User';
 import AuditLog from '@/models/AuditLog';
 import { COOKIE_NAME, signSessionToken } from '@/lib/auth';
 import { normalizeIndianPhone, validateVendorRegistration } from '@/lib/validation';
+import { sendRegistrationEmail } from '@/lib/mailer';
 
 export async function POST(req: NextRequest) {
   if (!isMongoConfigured()) {
@@ -96,6 +97,14 @@ export async function POST(req: NextRequest) {
       targetType: 'USER',
       targetId: String(user._id),
       details: `Vendor registered with PENDING_VERIFICATION status (provisional bidding enabled).`,
+    });
+
+    void sendRegistrationEmail({
+      to: user.email,
+      name: user.name,
+      companyName: user.companyName || user.name,
+      pan: user.pan || '',
+      gstin: user.gstin || '',
     });
 
     const sessionUser = {

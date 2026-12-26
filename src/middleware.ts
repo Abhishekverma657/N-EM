@@ -8,7 +8,7 @@ export async function middleware(req: NextRequest) {
 
   if (pathname.startsWith('/admin')) {
     if (!user) {
-      const loginUrl = new URL('/login', req.url);
+      const loginUrl = new URL('/login/admin', req.url);
       loginUrl.searchParams.set('redirect', pathname);
       return NextResponse.redirect(loginUrl);
     }
@@ -28,7 +28,7 @@ export async function middleware(req: NextRequest) {
     }
   }
 
-  if ((pathname === '/login' || pathname === '/register') && user) {
+  if ((pathname === '/login' || pathname === '/login/admin' || pathname === '/register') && user) {
     return NextResponse.redirect(new URL(user.role === 'ADMIN' ? '/admin' : '/vendor', req.url));
   }
 
@@ -36,5 +36,5 @@ export async function middleware(req: NextRequest) {
 }
 
 export const config = {
-  matcher: ['/admin/:path*', '/vendor/:path*', '/login', '/register'],
+  matcher: ['/admin/:path*', '/vendor/:path*', '/login', '/login/admin', '/register'],
 };

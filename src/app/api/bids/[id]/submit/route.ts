@@ -5,6 +5,7 @@ import Submission from '@/models/Submission';
 import User from '@/models/User';
 import AuditLog from '@/models/AuditLog';
 import { getSession } from '@/lib/auth';
+import { sendBidSubmittedEmail } from '@/lib/mailer';
 
 export async function POST(req: NextRequest, context: { params: Promise<{ id: string }> }) {
   const { id } = await context.params;
@@ -128,6 +129,19 @@ export async function POST(req: NextRequest, context: { params: Promise<{ id: st
       targetId: String(submission._id),
       details: `Submitted bid for ${bid.bidNumber} (KYC at submit: ${vendor.verificationStatus})`,
     });
+
+    if (vendor.email) {
+      void sendBidSubmittedEmail({
+        to: vendor.email,
+        name: vendor.name,
+        companyName: vendor.companyName || vendor.name,
+        bidNumber: bid.bidNumber,
+        bidTitle: bid.title,
+        totalAmount: submission.totalAmount,
+        receiptId: String(submission._id),
+        provisional: isPending,
+      });
+    }
 
     return NextResponse.json({ submission, provisional: isPending }, { status: 201 });
   } catch (err) {

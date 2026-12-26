@@ -85,12 +85,14 @@ export function AwardContractModal({
   bidNumber: string;
   quotedAmount: number;
   onClose: () => void;
-  onConfirm: (finalAmount: number) => void;
+  onConfirm: (finalAmount: number, onTableNotes?: string) => void;
 }) {
   const [amount, setAmount] = useState(String(quotedAmount || ''));
+  const [notes, setNotes] = useState('');
 
   useEffect(() => {
     setAmount(String(quotedAmount || ''));
+    setNotes('');
   }, [quotedAmount, open]);
 
   if (!open) return null;
@@ -122,7 +124,7 @@ export function AwardContractModal({
             e.preventDefault();
             const val = Number(amount);
             if (!val || val <= 0) return;
-            onConfirm(val);
+            onConfirm(val, notes.trim() || undefined);
           }}
           className="p-5 space-y-4"
         >
@@ -150,6 +152,19 @@ export function AwardContractModal({
             <p className="text-[11px] text-slate-500 mt-1.5 leading-relaxed">
               Keep the vendor&apos;s quoted price as-is, or enter a lower mutually negotiated price before assigning this Work Order.
             </p>
+          </div>
+
+          <div>
+            <label className="block text-xs font-bold text-slate-700 mb-1.5">
+              On-Table Discussion / Approval Remarks (Optional)
+            </label>
+            <textarea
+              rows={2}
+              value={notes}
+              onChange={(e) => setNotes(e.target.value)}
+              placeholder="e.g. Approved after on-table negotiation with L1-L3 committee."
+              className="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-xs focus:outline-none focus:ring-2 focus:ring-[#bd171c]/30"
+            />
           </div>
 
           <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">

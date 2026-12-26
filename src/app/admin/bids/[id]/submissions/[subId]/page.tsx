@@ -259,13 +259,25 @@ export default function AdminSubmissionDetailPage() {
               Quick Verify KYC
             </button>
           )}
-          {(bid.status === 'TECH_EVALUATION' || bid.status === 'LIVE') &&
+          {(bid.status === 'TECH_EVALUATION' || bid.status === 'LIVE' || bid.status === 'FIN_EVALUATION') &&
             sub.status !== 'AWARDED' && (
               <>
-                {sub.status === 'TECH_QUALIFIED' ? (
-                  <span className="inline-flex items-center gap-1 px-3.5 py-2 rounded-lg bg-emerald-100 text-emerald-800 text-xs font-bold">
-                    <CheckCircle2 className="w-3.5 h-3.5" /> Technically Qualified ✓
+                {sub.status === 'SHORTLISTED' ? (
+                  <span className="inline-flex items-center gap-1 px-3.5 py-2 rounded-lg bg-amber-100 text-amber-900 text-xs font-bold">
+                    <Award className="w-3.5 h-3.5" /> Shortlisted (On-Table) ✓
                   </span>
+                ) : sub.status === 'TECH_QUALIFIED' ? (
+                  <>
+                    <span className="inline-flex items-center gap-1 px-3.5 py-2 rounded-lg bg-emerald-100 text-emerald-800 text-xs font-bold">
+                      <CheckCircle2 className="w-3.5 h-3.5" /> Technically Qualified ✓
+                    </span>
+                    <button
+                      onClick={() => handleTechDecision('SHORTLISTED' as 'TECH_QUALIFIED')}
+                      className="inline-flex items-center gap-1 px-3.5 py-2 rounded-lg bg-amber-500 hover:bg-amber-600 text-[#232021] text-xs font-bold cursor-pointer"
+                    >
+                      Shortlist (On-Table)
+                    </button>
+                  </>
                 ) : sub.status === 'TECH_DISQUALIFIED' ? (
                   <span className="inline-flex items-center gap-1 px-3.5 py-2 rounded-lg bg-red-100 text-red-800 text-xs font-bold">
                     <XCircle className="w-3.5 h-3.5" /> Disqualified
@@ -279,6 +291,12 @@ export default function AdminSubmissionDetailPage() {
                       <CheckCircle2 className="w-3.5 h-3.5" /> Qualify Technical
                     </button>
                     <button
+                      onClick={() => handleTechDecision('SHORTLISTED' as 'TECH_QUALIFIED')}
+                      className="inline-flex items-center gap-1 px-3.5 py-2 rounded-lg bg-amber-500 hover:bg-amber-600 text-[#232021] text-xs font-bold cursor-pointer"
+                    >
+                      Shortlist (On-Table)
+                    </button>
+                    <button
                       onClick={() => handleTechDecision('TECH_DISQUALIFIED')}
                       className="inline-flex items-center gap-1 px-3.5 py-2 rounded-lg bg-red-600 hover:bg-red-700 text-white text-xs font-bold cursor-pointer"
                     >
@@ -288,8 +306,9 @@ export default function AdminSubmissionDetailPage() {
                 )}
               </>
             )}
-          {(bid.status === 'FIN_EVALUATION' || bid.status === 'RA_LIVE') &&
-            sub.status === 'TECH_QUALIFIED' && (
+          {bid.status !== 'AWARDED' &&
+            bid.status !== 'CANCELLED' &&
+            (sub.status === 'SHORTLISTED' || sub.status === 'TECH_QUALIFIED') && (
               <button
                 onClick={() => setAwardOpen(true)}
                 className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#bd171c] hover:bg-[#991115] text-white text-xs font-bold cursor-pointer"
@@ -532,11 +551,12 @@ export default function AdminSubmissionDetailPage() {
         bidNumber={bid.bidNumber}
         quotedAmount={sub.raCurrentAmount ?? sub.totalAmount ?? 0}
         onClose={() => setAwardOpen(false)}
-        onConfirm={(finalAmount) => {
+        onConfirm={(finalAmount, onTableNotes) => {
           setAwardOpen(false);
           runBidAction('AWARD_BID', {
             submissionId: sub._id,
             customAwardAmount: finalAmount,
+            onTableNotes,
           });
         }}
       />

@@ -55,9 +55,13 @@ export interface ISubmission extends Document {
     | 'SUBMITTED_PROVISIONAL'
     | 'SUBMITTED'
     | 'TECH_QUALIFIED'
+    | 'SHORTLISTED'
     | 'TECH_DISQUALIFIED'
     | 'AWARDED';
   disqualificationReason?: string;
+  shortlistedRank?: number;
+  shortlistedAt?: Date;
+  onTableNotes?: string;
   raCurrentAmount?: number;
   raHistory: {
     amount: number;
@@ -139,12 +143,16 @@ const SubmissionSchema = new Schema<ISubmission>(
         'SUBMITTED_PROVISIONAL',
         'SUBMITTED',
         'TECH_QUALIFIED',
+        'SHORTLISTED',
         'TECH_DISQUALIFIED',
         'AWARDED',
       ],
       default: 'SUBMITTED_PROVISIONAL',
     },
     disqualificationReason: String,
+    shortlistedRank: Number,
+    shortlistedAt: Date,
+    onTableNotes: String,
     raCurrentAmount: Number,
     raHistory: [
       {

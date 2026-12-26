@@ -14,7 +14,7 @@ export async function POST(req: NextRequest) {
 
   try {
     await connectDB();
-    const { email, password } = await req.json();
+    const { email, password, adminOnly } = await req.json();
     if (!email || !password) {
       return NextResponse.json({ error: 'Email and password are required.' }, { status: 400 });
     }
@@ -22,6 +22,12 @@ export async function POST(req: NextRequest) {
     const user = await User.findOne({ email: String(email).toLowerCase().trim() });
     if (!user) {
       return NextResponse.json({ error: 'Invalid email or password.' }, { status: 401 });
+    }
+    if (adminOnly && user.role !== 'ADMIN') {
+      return NextResponse.json(
+        { error: 'Admin privileges required. Vendors must log in using Mobile OTP.' },
+        { status: 403 }
+      );
     }
 
     const valid = await bcrypt.compare(String(password), user.passwordHash);

@@ -6,6 +6,7 @@ import User from '@/models/User';
 import AuditLog from '@/models/AuditLog';
 import { getSession } from '@/lib/auth';
 import { DEMO_BIDS } from '@/lib/demo-data';
+import { sendShortlistedEmail, sendWorkOrderAssignedEmail } from '@/lib/mailer';
 
 export async function GET(_req: NextRequest, context: { params: Promise<{ id: string }> }) {
   const { id } = await context.params;
@@ -208,7 +209,7 @@ export async function PATCH(req: NextRequest, context: { params: Promise<{ id: s
     if (action === 'START_RA') {
       const qualifiedSubs = await Submission.find({
         bidId: id,
-        status: 'TECH_QUALIFIED',
+        status: { $in: ['TECH_QUALIFIED', 'SHORTLISTED'] },
       });
       if (qualifiedSubs.length < 2) {
         return NextResponse.json(
@@ -244,6 +245,79 @@ export async function PATCH(req: NextRequest, context: { params: Promise<{ id: s
       return NextResponse.json({ bid });
     }
 
+    if (action === 'SHORTLIST_TOP_3') {
+      const candidates = await Submission.find({
+        bidId: id,
+        status: { $in: ['SUBMITTED', 'SUBMITTED_PROVISIONAL', 'TECH_QUALIFIED', 'SHORTLISTED'] },
+      }).lean();
+
+      if (candidates.length === 0) {
+        return NextResponse.json(
+          { error: 'No eligible vendor submissions found to shortlist.' },
+          { status: 400 }
+        );
+      }
+
+      const sorted = [...candidates].sort((a, b) => {
+        const pa = a.raCurrentAmount ?? a.totalAmount ?? Number.MAX_SAFE_INTEGER;
+        const pb = b.raCurrentAmount ?? b.totalAmount ?? Number.MAX_SAFE_INTEGER;
+        return pa - pb;
+      });
+      const top3 = sorted.slice(0, 3);
+      const discussionNote = body.discussionNote ? String(body.discussionNote) : '';
+      const now = new Date();
+
+      const vendorIds = top3.map((s) => s.vendorId);
+      const vendors = await User.find({ _id: { $in: vendorIds } })
+        .select('_id email name companyName')
+        .lean();
+      const vendorMap = new Map(vendors.map((v) => [String(v._id), v]));
+
+      for (let i = 0; i < top3.length; i++) {
+        const s = top3[i];
+        await Submission.updateOne(
+          { _id: s._id },
+          {
+            $set: {
+              status: 'SHORTLISTED',
+              shortlistedRank: i + 1,
+              shortlistedAt: now,
+              ...(discussionNote ? { onTableNotes: discussionNote } : {}),
+            },
+          }
+        );
+        const v = vendorMap.get(s.vendorId);
+        if (v?.email) {
+          void sendShortlistedEmail({
+            to: v.email,
+            name: v.name,
+            companyName: v.companyName || s.vendorCompany,
+            bidNumber: bid.bidNumber,
+            bidTitle: bid.title,
+            rank: i + 1,
+            quotedAmount: s.raCurrentAmount || s.totalAmount,
+            discussionNote,
+          });
+        }
+      }
+
+      if (bid.status === 'LIVE' || bid.status === 'TECH_EVALUATION') {
+        bid.status = 'FIN_EVALUATION';
+        await bid.save();
+      }
+
+      await AuditLog.create({
+        action: 'TOP_3_SHORTLISTED',
+        actorId: session.userId,
+        actorName: session.name,
+        actorRole: 'ADMIN',
+        targetType: 'BID',
+        targetId: id,
+        details: `Shortlisted Top ${top3.length} vendors for On-Table Discussion on ${bid.bidNumber}`,
+      });
+      return NextResponse.json({ bid, shortlistedCount: top3.length });
+    }
+
     if (action === 'AWARD_BID') {
       const sub = await Submission.findById(body.submissionId);
       if (!sub || sub.bidId !== id) {
@@ -254,7 +328,7 @@ export async function PATCH(req: NextRequest, context: { params: Promise<{ id: s
         return NextResponse.json(
           {
             error:
-              'Vendor KYC must be VERIFIED before awarding the contract. Please verify this vendor first.',
+              'Vendor KYC must be VERIFIED before assigning the Work Order. Please verify this vendor first.',
           },
           { status: 400 }
         );
@@ -264,6 +338,7 @@ export async function PATCH(req: NextRequest, context: { params: Promise<{ id: s
         ? Number(body.customAwardAmount)
         : sub.raCurrentAmount || sub.totalAmount;
       sub.status = 'AWARDED';
+      if (body.onTableNotes) sub.onTableNotes = String(body.onTableNotes);
       await sub.save();
 
       bid.status = 'AWARDED';
@@ -281,8 +356,21 @@ export async function PATCH(req: NextRequest, context: { params: Promise<{ id: s
         actorRole: 'ADMIN',
         targetType: 'BID',
         targetId: id,
-        details: `Awarded ${bid.bidNumber} to ${bid.awardedVendorName} for ₹${finalAmount}`,
+        details: `Assigned Work Order ${bid.bidNumber} to ${bid.awardedVendorName} for ₹${finalAmount}`,
       });
+
+      if (vendor.email) {
+        void sendWorkOrderAssignedEmail({
+          to: vendor.email,
+          name: vendor.name,
+          companyName: vendor.companyName || vendor.name,
+          bidNumber: bid.bidNumber,
+          bidTitle: bid.title,
+          finalAmount,
+          discussionNote: sub.onTableNotes,
+        });
+      }
+
       return NextResponse.json({ bid });
     }
 

@@ -4,6 +4,7 @@ import User from '@/models/User';
 import Submission from '@/models/Submission';
 import AuditLog from '@/models/AuditLog';
 import { getSession } from '@/lib/auth';
+import { sendKycVerifiedEmail } from '@/lib/mailer';
 
 export async function GET() {
   const session = await getSession();
@@ -56,6 +57,11 @@ export async function PATCH(req: NextRequest) {
         { vendorId: String(vendor._id), status: 'SUBMITTED_PROVISIONAL' },
         { $set: { status: 'SUBMITTED' } }
       );
+      void sendKycVerifiedEmail({
+        to: vendor.email,
+        name: vendor.name,
+        companyName: vendor.companyName || vendor.name,
+      });
     }
 
     await AuditLog.create({
