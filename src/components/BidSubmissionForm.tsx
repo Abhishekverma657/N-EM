@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import {
+  AlertTriangle,
   ArrowLeft,
   Briefcase,
   Building2,
@@ -25,6 +26,7 @@ import {
 } from 'lucide-react';
 import { DetailShimmer } from '@/components/Shimmer';
 import { toast } from '@/components/Toaster';
+import { amountToIndianWords } from '@/lib/validation';
 
 interface BidItem {
   name: string;
@@ -78,6 +80,11 @@ export default function BidSubmissionForm({
   const [extraTitle, setExtraTitle] = useState('');
   const [uploadingIdx, setUploadingIdx] = useState<number | null>(null);
   const [financialAmount, setFinancialAmount] = useState('');
+  const [discountPercent, setDiscountPercent] = useState('0');
+  const [freightCharges, setFreightCharges] = useState('0');
+  const [hsnSacCode, setHsnSacCode] = useState('');
+  const [deliveryDays, setDeliveryDays] = useState('30');
+  const [warrantyMonths, setWarrantyMonths] = useState('12');
   const [taxPercent, setTaxPercent] = useState('18');
   const [submitting, setSubmitting] = useState(false);
   const [submittedReceipt, setSubmittedReceipt] = useState<{
@@ -267,7 +274,12 @@ export default function BidSubmissionForm({
           portfolioLinks: portfolioLinks.filter((l) => l.title.trim() && l.url.trim()),
           extraAttachments,
           itemQuotes,
-          financialAmount: Number(financialAmount),
+          financialAmount: taxableAmount,
+          discountPercent: Number(discountPercent || 0),
+          freightCharges: Number(freightCharges || 0),
+          hsnSacCode,
+          deliveryDays: Number(deliveryDays || 30),
+          warrantyMonths: Number(warrantyMonths || 12),
           taxPercent: Number(taxPercent),
         }),
       });
@@ -345,13 +357,20 @@ export default function BidSubmissionForm({
   const sliderStep = Math.max(100, Math.round(estBudget / 200));
 
   const base = Number(financialAmount || 0);
+  const discPct = Math.min(90, Math.max(0, Number(discountPercent || 0)));
+  const discountAmt = Math.round(base * (discPct / 100));
+  const freight = Math.max(0, Number(freightCharges || 0));
+  const taxableAmount = Math.max(0, base - discountAmt + freight);
   const tax = Number(taxPercent || 0);
-  const total = Math.round(base * (1 + tax / 100));
+  const gstAmount = Math.round(taxableAmount * (tax / 100));
+  const total = taxableAmount + gstAmount;
   const uploadedDocsCount = docs.filter((d) => Boolean(d.fileReference)).length;
   const portfolioCount = portfolioLinks.length + extraAttachments.length;
 
   const variancePct =
     estBudget > 0 && base > 0 ? Math.round(((estBudget - base) / estBudget) * 100) : null;
+  const exceedsCeiling =
+    typeof bid.reservePrice === 'number' && bid.reservePrice > 0 && total > bid.reservePrice;
 
   const step1Done = docs.length === 0 || uploadedDocsCount > 0;
   const step2Done = portfolioCount > 0 || workPortfolioSummary.trim().length > 0;
@@ -991,17 +1010,98 @@ export default function BidSubmissionForm({
                   className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-bold focus:outline-none focus:ring-1 focus:ring-[#bd171c]"
                 />
               </div>
+
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">GST (%)</label>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  GST Slab (%)
+                </label>
+                <div className="flex flex-wrap gap-1.5">
+                  {[0, 5, 12, 18, 28].map((slab) => (
+                    <button
+                      key={slab}
+                      type="button"
+                      onClick={() => setTaxPercent(String(slab))}
+                      className={`px-3 py-2 rounded-xl border text-xs font-bold cursor-pointer transition ${
+                        Number(taxPercent) === slab
+                          ? 'bg-[#232021] text-white border-[#232021]'
+                          : 'bg-white text-slate-700 border-slate-300 hover:border-[#bd171c]'
+                      }`}
+                    >
+                      {slab}%
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  Rebate / Discount (%)
+                </label>
                 <input
                   type="number"
                   min={0}
-                  max={28}
-                  value={taxPercent}
-                  onChange={(e) => setTaxPercent(e.target.value)}
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-bold focus:outline-none focus:ring-1 focus:ring-[#bd171c]"
+                  max={90}
+                  value={discountPercent}
+                  onChange={(e) => setDiscountPercent(e.target.value)}
+                  placeholder="0"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-semibold focus:outline-none focus:ring-1 focus:ring-[#bd171c]"
                 />
               </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  Freight / Installation Charges (₹)
+                </label>
+                <input
+                  type="number"
+                  min={0}
+                  value={freightCharges}
+                  onChange={(e) => setFreightCharges(e.target.value)}
+                  placeholder="0"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-semibold focus:outline-none focus:ring-1 focus:ring-[#bd171c]"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  HSN / SAC Code (Optional)
+                </label>
+                <input
+                  type="text"
+                  value={hsnSacCode}
+                  onChange={(e) => setHsnSacCode(e.target.value)}
+                  placeholder="e.g. 9954 or 9018"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs font-semibold focus:outline-none focus:ring-1 focus:ring-[#bd171c]"
+                />
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                    Delivery (Days)
+                  </label>
+                  <input
+                    type="number"
+                    min={1}
+                    value={deliveryDays}
+                    onChange={(e) => setDeliveryDays(e.target.value)}
+                    className="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-xs font-semibold focus:outline-none focus:ring-1 focus:ring-[#bd171c]"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                    Warranty / DLP (Mo)
+                  </label>
+                  <input
+                    type="number"
+                    min={0}
+                    value={warrantyMonths}
+                    onChange={(e) => setWarrantyMonths(e.target.value)}
+                    className="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-xs font-semibold focus:outline-none focus:ring-1 focus:ring-[#bd171c]"
+                  />
+                </div>
+              </div>
+
               <div className="sm:col-span-2">
                 <label className="block text-xs font-semibold text-slate-700 mb-1">
                   Commercial Terms / Freight &amp; Installation Remarks
@@ -1014,6 +1114,16 @@ export default function BidSubmissionForm({
                 />
               </div>
             </div>
+
+            {exceedsCeiling && (
+              <div className="p-3.5 rounded-xl bg-amber-50 border border-amber-300 text-xs text-amber-900 flex items-center gap-2 font-semibold">
+                <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0" />
+                <span>
+                  Heads up: Your total value (₹{total.toLocaleString('en-IN')}) is above the Admin Max Allowed Price (₹
+                  {bid.reservePrice?.toLocaleString('en-IN')}).
+                </span>
+              </div>
+            )}
           </div>
         </div>
 
@@ -1038,14 +1148,24 @@ export default function BidSubmissionForm({
                   <strong className="text-slate-900">{portfolioCount}</strong>
                 </div>
                 <div className="border-t border-slate-100 pt-2.5 flex justify-between text-slate-600">
-                  <span>Base Quote (excl. GST)</span>
+                  <span>Base Quote</span>
                   <strong className="text-slate-900">₹{base.toLocaleString('en-IN')}</strong>
                 </div>
+                {discountAmt > 0 && (
+                  <div className="flex justify-between text-emerald-700">
+                    <span>Discount ({discPct}%)</span>
+                    <strong>-₹{discountAmt.toLocaleString('en-IN')}</strong>
+                  </div>
+                )}
+                {freight > 0 && (
+                  <div className="flex justify-between text-slate-600">
+                    <span>Freight / Installation</span>
+                    <strong className="text-slate-900">+₹{freight.toLocaleString('en-IN')}</strong>
+                  </div>
+                )}
                 <div className="flex justify-between text-slate-600">
                   <span>GST ({tax}%)</span>
-                  <strong className="text-slate-900">
-                    ₹{Math.max(0, total - base).toLocaleString('en-IN')}
-                  </strong>
+                  <strong className="text-slate-900">₹{gstAmount.toLocaleString('en-IN')}</strong>
                 </div>
               </div>
 
@@ -1056,6 +1176,11 @@ export default function BidSubmissionForm({
                 <div className="text-2xl font-extrabold text-[#bd171c] mt-0.5">
                   ₹{total.toLocaleString('en-IN')}
                 </div>
+                {total > 0 && (
+                  <div className="text-[10px] font-semibold text-slate-600 mt-1 leading-snug">
+                    {amountToIndianWords(total)}
+                  </div>
+                )}
               </div>
 
               <label className="flex items-start gap-2 text-[11px] text-slate-600 cursor-pointer">

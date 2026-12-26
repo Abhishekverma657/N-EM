@@ -52,6 +52,9 @@ interface SubmissionRow {
   msmeExemptionClaimed?: boolean;
   technicalProposalSummary?: string;
   commercialRemarks?: string;
+  hsnSacCode?: string;
+  discountPercent?: number;
+  freightCharges?: number;
   technicalCompliance?: { itemName: string; complied: boolean; remarks: string }[];
   documents: { docName: string; fileReference: string }[];
   vendorKycDocs?: { docName: string; fileKey: string; fileUrl: string }[];
@@ -447,10 +450,17 @@ export default function AdminSubmissionDetailPage() {
           <div className="space-y-4">
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
               <div className="p-4 rounded-xl bg-slate-50 border border-slate-200">
-                <div className="text-[11px] text-slate-500">Base Quote (excl. GST)</div>
+                <div className="text-[11px] text-slate-500">Taxable Base (excl. GST)</div>
                 <div className="text-base font-bold text-slate-900 mt-0.5">
                   ₹{(sub.financialAmount || 0).toLocaleString('en-IN')}
                 </div>
+                {(Boolean(sub.discountPercent) || Boolean(sub.freightCharges) || sub.hsnSacCode) && (
+                  <div className="text-[10px] text-slate-500 mt-1 space-y-0.5">
+                    {sub.hsnSacCode && <div>HSN/SAC: {sub.hsnSacCode}</div>}
+                    {Boolean(sub.discountPercent) && <div>Discount: {sub.discountPercent}%</div>}
+                    {Boolean(sub.freightCharges) && <div>Freight/Install: ₹{Number(sub.freightCharges).toLocaleString('en-IN')}</div>}
+                  </div>
+                )}
               </div>
               <div className="p-4 rounded-xl bg-slate-50 border border-slate-200">
                 <div className="text-[11px] text-slate-500">GST ({sub.taxPercent ?? 18}%)</div>

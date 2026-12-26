@@ -28,6 +28,9 @@ export interface ISubmission extends Document {
   msmeExemptionClaimed?: boolean;
   technicalProposalSummary?: string;
   commercialRemarks?: string;
+  hsnSacCode?: string;
+  discountPercent?: number;
+  freightCharges?: number;
   portfolioLinks?: {
     title: string;
     url: string;
@@ -101,6 +104,9 @@ const SubmissionSchema = new Schema<ISubmission>(
     msmeExemptionClaimed: { type: Boolean, default: false },
     technicalProposalSummary: { type: String, default: '' },
     commercialRemarks: { type: String, default: '' },
+    hsnSacCode: { type: String, default: '' },
+    discountPercent: { type: Number, default: 0 },
+    freightCharges: { type: Number, default: 0 },
     portfolioLinks: [
       {
         title: String,

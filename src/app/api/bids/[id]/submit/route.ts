@@ -72,6 +72,9 @@ export async function POST(req: NextRequest, context: { params: Promise<{ id: st
       existing.msmeExemptionClaimed = Boolean(body.msmeExemptionClaimed);
       existing.technicalProposalSummary = body.technicalProposalSummary || '';
       existing.commercialRemarks = body.commercialRemarks || '';
+      existing.hsnSacCode = body.hsnSacCode || '';
+      existing.discountPercent = Number(body.discountPercent ?? 0);
+      existing.freightCharges = Number(body.freightCharges ?? 0);
       existing.portfolioLinks = Array.isArray(body.portfolioLinks) ? body.portfolioLinks : [];
       existing.extraAttachments = Array.isArray(body.extraAttachments) ? body.extraAttachments : [];
       existing.itemQuotes = body.itemQuotes || existing.itemQuotes;
@@ -103,6 +106,9 @@ export async function POST(req: NextRequest, context: { params: Promise<{ id: st
         msmeExemptionClaimed: Boolean(body.msmeExemptionClaimed),
         technicalProposalSummary: body.technicalProposalSummary || '',
         commercialRemarks: body.commercialRemarks || '',
+        hsnSacCode: body.hsnSacCode || '',
+        discountPercent: Number(body.discountPercent ?? 0),
+        freightCharges: Number(body.freightCharges ?? 0),
         portfolioLinks: Array.isArray(body.portfolioLinks) ? body.portfolioLinks : [],
         extraAttachments: Array.isArray(body.extraAttachments) ? body.extraAttachments : [],
         itemQuotes: body.itemQuotes || [],

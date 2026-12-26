@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   ArrowLeft,
   Building2,
@@ -42,65 +42,59 @@ interface IfscInfo {
 const TENDER_KYC_DOCS = [
   {
     name: 'PAN Card (PDF/Image)',
-    hint: 'Company or Proprietor PAN card',
-    required: true,
+    hint: 'Company or Proprietor PAN card (Optional)',
   },
   {
     name: 'GSTIN Registration Certificate',
-    hint: 'Valid GST certificate (Form GST REG-06)',
-    required: true,
+    hint: 'Valid GST certificate - Form GST REG-06 (Optional)',
   },
   {
     name: 'Cancelled Cheque / Bank Proof',
-    hint: 'For NEFT/RTGS & EMD refund verification',
-    required: true,
+    hint: 'For NEFT/RTGS & EMD refund verification (Optional)',
   },
   {
     name: 'Company Registration / Incorporation Certificate',
     hint: 'MOA/AOA, Partnership Deed, or Shop Act License',
-    required: false,
   },
   {
     name: 'MSME / Udyam Certificate',
-    hint: 'Required if claiming MSME EMD exemption',
-    required: false,
+    hint: 'Optional — upload if claiming MSME EMD exemption',
   },
   {
     name: 'ISO / Quality / OEM Authorization (MAF)',
     hint: 'ISO 9001/13485 or Manufacturer Authorization',
-    required: false,
   },
   {
     name: 'Past Work Orders / Experience Proof',
     hint: 'Hospital or institutional supply/work completion proof',
-    required: false,
   },
   {
     name: 'ITR / Audited Turnover Proof',
     hint: 'Last 1–3 years ITR or CA Turnover Certificate',
-    required: false,
   },
 ];
 
+const INITIAL_FORM = {
+  name: '',
+  email: '',
+  password: '',
+  companyName: '',
+  pan: '',
+  gstin: '',
+  phone: '',
+  address: '',
+  accountHolderName: '',
+  bankAccount: '',
+  confirmBankAccount: '',
+  ifsc: '',
+  bankName: '',
+  bankBranch: '',
+  msmeNumber: '',
+};
+
 export default function RegisterPage() {
   const router = useRouter();
-  const [form, setForm] = useState({
-    name: '',
-    email: '',
-    password: '',
-    companyName: '',
-    pan: '',
-    gstin: '',
-    phone: '',
-    address: '',
-    accountHolderName: '',
-    bankAccount: '',
-    confirmBankAccount: '',
-    ifsc: '',
-    bankName: '',
-    bankBranch: '',
-    msmeNumber: '',
-  });
+  const [form, setForm] = useState(INITIAL_FORM);
   const [showPassword, setShowPassword] = useState(false);
   const [ifscInfo, setIfscInfo] = useState<IfscInfo | null>(null);
   const [ifscLoading, setIfscLoading] = useState(false);
@@ -113,6 +107,21 @@ export default function RegisterPage() {
   const [error, setError] = useState('');
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(false);
+
+  function resetRegistrationForm() {
+    setForm(INITIAL_FORM);
+    setIfscInfo(null);
+    setIfscError('');
+    setDocSlots(TENDER_KYC_DOCS);
+    setCustomDocTitle('');
+    setKycDocs({});
+    setFieldErrors({});
+    setError('');
+  }
+
+  useEffect(() => {
+    resetRegistrationForm();
+  }, []);
 
   async function verifyIfsc(codeInput?: string) {
     const code = (codeInput ?? form.ifsc).toUpperCase().trim();
@@ -185,7 +194,7 @@ export default function RegisterPage() {
     }
     setDocSlots((prev) => [
       ...prev,
-      { name: title, hint: 'Additional tender supporting document', required: false },
+      { name: title, hint: 'Additional tender supporting document (Optional)' },
     ]);
     setCustomDocTitle('');
   }
@@ -224,6 +233,7 @@ export default function RegisterPage() {
         return;
       }
       toast.success('Vendor registration completed! Redirecting to your portal...');
+      resetRegistrationForm();
       router.push('/vendor');
       router.refresh();
     } finally {
@@ -330,7 +340,7 @@ export default function RegisterPage() {
             </div>
           )}
 
-          <form onSubmit={handleSubmit} className="space-y-7">
+          <form onSubmit={handleSubmit} autoComplete="off" className="space-y-7">
             {/* STEP 1: Personal Info */}
             <div className="space-y-3.5">
               <div className="text-xs font-bold uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
@@ -727,9 +737,6 @@ export default function RegisterPage() {
                         <div className="min-w-0">
                           <div className="text-xs font-bold text-slate-800 flex items-center gap-1.5">
                             <span className="truncate">{slot.name}</span>
-                            {slot.required && (
-                              <span className="text-[10px] font-bold text-[#bd171c]">*</span>
-                            )}
                           </div>
                           <div className="text-[11px] text-slate-500">{slot.hint}</div>
                         </div>
