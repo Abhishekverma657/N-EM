@@ -115,18 +115,25 @@ export default function HowItWorksPage() {
 
   return (
     <div className="bg-[#f4f6f9] min-h-screen">
-      {/* Hero Banner */}
-      <section className="bg-[#232021] text-white border-b-4 border-[#bd171c]">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 py-12 sm:py-14 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+      {/* Hero Banner with NIMS e-Bidding & RA Photo */}
+      <section className="relative -mt-px overflow-hidden bg-[#0d2230] text-white border-b-4 border-[#bd171c]">
+        <img
+          src="/images/nims-hero-ra.jpg"
+          alt="NIMS e-Marketplace Bidding & Reverse Auction"
+          className="absolute inset-0 w-full h-full object-cover object-center opacity-45"
+        />
+        <div className="absolute inset-0 bg-gradient-to-r from-[#0d2230]/95 via-[#0d2230]/80 to-[#0d2230]/55" />
+
+        <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 py-12 sm:py-14 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
           <div className="lg:col-span-8 space-y-4">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 text-[#e5b64a] text-xs font-bold">
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/15 backdrop-blur-xs text-[#e5b64a] text-xs font-bold border border-white/15">
               <HelpCircle className="w-3.5 h-3.5" />
               NeM • Complete e-Procurement Guide
             </div>
             <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight leading-tight">
-              How NIMS e-Marketplace (<span className="text-[#bd171c]">NeM</span>) Works
+              How NIMS e-Marketplace (<span className="text-[#ef4444]">NeM</span>) Works
             </h1>
-            <p className="text-sm sm:text-base text-slate-300 max-w-2xl leading-relaxed">
+            <p className="text-sm sm:text-base text-slate-200 max-w-2xl leading-relaxed">
               A transparent, GeM-inspired digital tendering &amp; Reverse Auction workflow built for
               NIMS Super Speciality Hospital, Jaipur — from Vendor Registration to Work Order
               Assignment.
@@ -140,14 +147,14 @@ export default function HowItWorksPage() {
               </Link>
               <Link
                 href="/bids"
-                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs sm:text-sm font-semibold transition"
+                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-white/15 hover:bg-white/25 backdrop-blur-xs text-white text-xs sm:text-sm font-semibold transition border border-white/15"
               >
                 Browse Live Work Orders
               </Link>
             </div>
           </div>
 
-          <div className="lg:col-span-4 bg-white/5 border border-white/15 rounded-2xl p-5 space-y-3">
+          <div className="lg:col-span-4 bg-white/10 backdrop-blur-md border border-white/20 rounded-2xl p-5 space-y-3">
             <div className="text-xs font-bold uppercase tracking-wider text-[#e5b64a]">
               Why Vendors Choose NeM
             </div>

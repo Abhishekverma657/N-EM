@@ -34,6 +34,8 @@ export default function EditBidPage() {
   const [paymentTerms, setPaymentTerms] = useState('');
   const [termsAndConditions, setTermsAndConditions] = useState('');
   const [tenderDocumentUrl, setTenderDocumentUrl] = useState('');
+  const [tenderImages, setTenderImages] = useState<string[]>([]);
+  const [uploadingImages, setUploadingImages] = useState(false);
   const [items, setItems] = useState<{ name: string; unit: string; quantity: number; specs: string }[]>([]);
   const [consignees, setConsignees] = useState<
     { location: string; address: string; quantity: number; deliveryDays: number }[]
@@ -72,6 +74,7 @@ export default function EditBidPage() {
           setPaymentTerms(b.paymentTerms || '');
           setTermsAndConditions(b.termsAndConditions || '');
           setTenderDocumentUrl(b.tenderDocumentUrl || '');
+          setTenderImages(Array.isArray(b.tenderImages) ? b.tenderImages : []);
           setItems(b.items?.length ? b.items : [{ name: '', unit: 'Nos', quantity: 1, specs: '' }]);
           setConsignees(
             b.consignees?.length
@@ -96,6 +99,25 @@ export default function EditBidPage() {
       if (res.ok) setTenderDocumentUrl(data.url);
     } finally {
       setUploadingPdf(false);
+    }
+  }
+
+  async function handleImagesUpload(files: FileList | null) {
+    if (!files || files.length === 0) return;
+    setUploadingImages(true);
+    try {
+      const uploaded: string[] = [];
+      for (const file of Array.from(files)) {
+        const fd = new FormData();
+        fd.append('file', file);
+        fd.append('folder', 'bids');
+        const res = await fetch('/api/upload', { method: 'POST', body: fd });
+        const data = await res.json();
+        if (res.ok && data.url) uploaded.push(data.url);
+      }
+      if (uploaded.length > 0) setTenderImages((prev) => [...prev, ...uploaded]);
+    } finally {
+      setUploadingImages(false);
     }
   }
 
@@ -127,6 +149,7 @@ export default function EditBidPage() {
           paymentTerms,
           termsAndConditions,
           tenderDocumentUrl,
+          tenderImages,
           raEnabled: bidType === 'BID_TO_RA',
           items,
           consignees,
@@ -494,6 +517,45 @@ export default function EditBidPage() {
               Upload / Replace PDF
               <input type="file" accept=".pdf,image/*" className="hidden" onChange={(e) => handlePdfUpload(e.target.files?.[0])} />
             </label>
+          </div>
+
+          {/* Tender Photos */}
+          <div className="pt-3 border-t border-slate-100 space-y-3">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-xs font-semibold text-slate-700">
+                Tender Photos ({tenderImages.length})
+              </span>
+              <label className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#0d2230] text-white text-xs font-semibold cursor-pointer hover:bg-[#bd171c] transition">
+                {uploadingImages ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Plus className="w-3.5 h-3.5" />}
+                Add Photos
+                <input
+                  type="file"
+                  accept="image/*"
+                  multiple
+                  className="hidden"
+                  onChange={(e) => {
+                    handleImagesUpload(e.target.files);
+                    e.target.value = '';
+                  }}
+                />
+              </label>
+            </div>
+            {tenderImages.length > 0 && (
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                {tenderImages.map((imgUrl, idx) => (
+                  <div key={idx} className="relative rounded-xl overflow-hidden border border-slate-200 bg-slate-50 aspect-[4/3]">
+                    <img src={imgUrl} alt={`Tender Photo ${idx + 1}`} className="w-full h-full object-cover" />
+                    <button
+                      type="button"
+                      onClick={() => setTenderImages((prev) => prev.filter((_, i) => i !== idx))}
+                      className="absolute top-1.5 right-1.5 p-1 rounded-lg bg-red-600 text-white cursor-pointer"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
           <textarea
             rows={3}

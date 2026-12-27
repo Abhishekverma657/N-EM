@@ -97,9 +97,37 @@ export default function CreateBidPage() {
   const [newDocInput, setNewDocInput] = useState('');
   const [tenderDocumentUrl, setTenderDocumentUrl] = useState('');
   const [uploadingPdf, setUploadingPdf] = useState(false);
+  const [tenderImages, setTenderImages] = useState<string[]>([]);
+  const [uploadingImages, setUploadingImages] = useState(false);
 
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
+
+  async function handleTenderImagesUpload(files: FileList | null) {
+    if (!files || files.length === 0) return;
+    setUploadingImages(true);
+    setError('');
+    try {
+      const uploaded: string[] = [];
+      for (const file of Array.from(files)) {
+        const fd = new FormData();
+        fd.append('file', file);
+        fd.append('folder', 'bids');
+        const res = await fetch('/api/upload', { method: 'POST', body: fd });
+        const data = await res.json();
+        if (!res.ok) {
+          setError(data.error || `Failed to upload ${file.name}`);
+          continue;
+        }
+        if (data.url) uploaded.push(data.url);
+      }
+      if (uploaded.length > 0) {
+        setTenderImages((prev) => [...prev, ...uploaded]);
+      }
+    } finally {
+      setUploadingImages(false);
+    }
+  }
 
   async function handleTenderPdfUpload(file: File | undefined) {
     if (!file) return;
@@ -177,6 +205,7 @@ export default function CreateBidPage() {
           consignees,
           requiredDocs,
           tenderDocumentUrl,
+          tenderImages,
           termsAndConditions,
         }),
       });
@@ -983,6 +1012,70 @@ export default function CreateBidPage() {
                     onChange={(e) => handleTenderPdfUpload(e.target.files?.[0])}
                   />
                 </label>
+              </div>
+
+              {/* Multiple Tender / Site Photos Upload */}
+              <div className="pt-4 border-t border-slate-100 space-y-3">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div>
+                    <div className="text-xs font-bold text-slate-800">
+                      Attach Tender / Sample / Site Photos (Optional — Multiple Allowed)
+                    </div>
+                    <div className="text-[11px] text-slate-500">
+                      Upload any number of photos; they will appear in a gallery grid at the bottom of the Bid Detail page.
+                    </div>
+                  </div>
+                  <label className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#0d2230] hover:bg-[#bd171c] text-white text-xs font-semibold cursor-pointer transition shrink-0">
+                    {uploadingImages ? (
+                      <>
+                        <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                        Uploading Photos...
+                      </>
+                    ) : (
+                      <>
+                        <Plus className="w-3.5 h-3.5" />
+                        Add Tender Photos
+                      </>
+                    )}
+                    <input
+                      type="file"
+                      accept="image/*"
+                      multiple
+                      className="hidden"
+                      onChange={(e) => {
+                        handleTenderImagesUpload(e.target.files);
+                        e.target.value = '';
+                      }}
+                    />
+                  </label>
+                </div>
+
+                {tenderImages.length > 0 && (
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                    {tenderImages.map((imgUrl, idx) => (
+                      <div
+                        key={idx}
+                        className="relative group rounded-xl overflow-hidden border border-slate-200 bg-slate-50 aspect-[4/3]"
+                      >
+                        <img
+                          src={imgUrl}
+                          alt={`Tender Photo ${idx + 1}`}
+                          className="w-full h-full object-cover"
+                        />
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setTenderImages((prev) => prev.filter((_, i) => i !== idx))
+                          }
+                          className="absolute top-1.5 right-1.5 p-1 rounded-lg bg-red-600 text-white shadow hover:bg-red-700 cursor-pointer"
+                          title="Remove Photo"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                )}
               </div>
             </div>
           </div>

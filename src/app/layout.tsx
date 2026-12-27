@@ -24,10 +24,10 @@ export const metadata: Metadata = {
     'Official NeM (NIMS e-Marketplace) e-Tendering, Two-Envelope Bidding & Reverse Auction Portal for NIMS Hospital Jaipur.',
   icons: {
     icon: [
-      { url: '/favicon.ico', sizes: 'any' },
-      { url: '/nims-favicon.png', type: 'image/png', sizes: '96x96' },
+      { url: '/favicon.png', type: 'image/png', sizes: '192x192' },
     ],
-    apple: [{ url: '/apple-touch-icon.png', sizes: '180x180', type: 'image/png' }],
+    shortcut: ['/favicon.png'],
+    apple: [{ url: '/favicon.png', sizes: '180x180', type: 'image/png' }],
   },
 };
 
@@ -39,10 +39,10 @@ export default function RootLayout({
   return (
     <html lang="en" className={`${roboto.variable} ${jakarta.variable} h-full antialiased`}>
       <body className="min-h-full flex flex-col bg-[#f8fafc] text-[#0f172a] font-sans">
-        <Suspense fallback={<div className="h-16 bg-white border-b border-slate-200" />}>
+        <Suspense fallback={<div className="h-24 bg-[#0d2230] border-b border-white/10" />}>
           <Navbar />
         </Suspense>
-        <main className="flex-1 pb-16">
+        <main className="flex-1">
           <Suspense fallback={<div className="p-8 text-center text-sm text-slate-500">Loading...</div>}>
             {children}
           </Suspense>

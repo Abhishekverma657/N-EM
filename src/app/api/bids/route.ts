@@ -207,6 +207,7 @@ export async function POST(req: NextRequest) {
       consignees: body.consignees || [],
       requiredDocs: body.requiredDocs || ['PAN & GSTIN Certificate', 'OEM / Authorization Letter'],
       tenderDocumentUrl: body.tenderDocumentUrl || '',
+      tenderImages: Array.isArray(body.tenderImages) ? body.tenderImages : [],
       customFields: Array.isArray(body.customFields) ? body.customFields : [],
       termsAndConditions:
         body.termsAndConditions ||

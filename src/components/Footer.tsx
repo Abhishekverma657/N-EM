@@ -8,31 +8,23 @@ export default function Footer() {
   if (
     pathname.startsWith('/admin') ||
     pathname.startsWith('/vendor') ||
-    pathname.startsWith('/login') ||
-    pathname === '/register' ||
-    pathname.endsWith('/document')
+    pathname.startsWith('/login/admin') ||
+    pathname.endsWith('/document') ||
+    pathname.endsWith('/contract')
   ) {
     return null;
   }
 
   return (
-    <footer className="bg-[#232021] text-slate-300 mt-16 border-t-4 border-[#bd171c]">
+    <footer className="bg-[#0d2230] text-slate-300 border-t-4 border-[#bd171c]">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 py-10 grid grid-cols-1 md:grid-cols-4 gap-8">
         <div className="md:col-span-2">
-          <div className="flex items-center gap-2.5 mb-3">
+          <div className="flex items-center mb-4">
             <img
-              src="/nims-favicon.png"
-              alt="NIMS Hospital"
-              className="w-8 h-8 rounded-lg object-contain bg-white p-0.5"
+              src="/images/nem-logo-dark.png"
+              alt="NeM Portal — NIMS E-Marketplace"
+              className="h-12 w-auto object-contain"
             />
-            <span className="tracking-tight flex items-baseline gap-1.5">
-              <span>
-                <span className="text-2xl font-black text-[#bd171c]">N</span>
-                <span className="text-base font-bold text-white mx-[0.5px]">e</span>
-                <span className="text-2xl font-black text-[#bd171c]">M</span>
-              </span>
-              <span className="text-xs font-semibold text-[#e5b64a]">NIMS e-Marketplace</span>
-            </span>
           </div>
           <p className="text-sm text-slate-400 max-w-md leading-relaxed">
             Official Transparent e-Procurement, Two-Envelope Tendering &amp; Reverse Auction Portal
@@ -63,7 +55,7 @@ export default function Footer() {
             </li>
             <li>
               <Link href="/login" className="hover:text-[#e5b64a] transition">
-                Admin / Vendor Login
+                Vendor Login
               </Link>
             </li>
           </ul>

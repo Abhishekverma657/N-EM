@@ -88,35 +88,18 @@ function VendorOtpLoginForm() {
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-100 via-white to-red-50/40 flex items-center justify-center p-4">
-      <div className="w-full max-w-4xl bg-white rounded-3xl border border-slate-200 shadow-xl overflow-hidden grid grid-cols-1 md:grid-cols-12">
+    <div className="bg-gradient-to-br from-slate-100 via-white to-red-50/40 flex items-center justify-center px-3 sm:px-4 py-6 sm:py-14 overflow-x-hidden">
+      <div className="w-full max-w-4xl bg-white rounded-2xl sm:rounded-3xl border border-slate-200 shadow-xl overflow-hidden grid grid-cols-1 md:grid-cols-12">
         {/* Left Branding Panel */}
-        <div className="md:col-span-5 bg-[#232021] text-white p-8 flex flex-col justify-between relative overflow-hidden">
+        <div className="md:col-span-5 bg-[#0d2230] text-white p-6 sm:p-8 flex flex-col justify-between relative overflow-hidden">
           <div className="absolute -right-12 -top-12 w-44 h-44 rounded-full bg-[#bd171c]/25 blur-2xl" />
-          <div className="relative z-10 space-y-6">
-            <Link
-              href="/"
-              className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-300 hover:text-[#e5b64a] transition"
-            >
-              <ArrowLeft className="w-3.5 h-3.5" /> Back to NeM Portal
-            </Link>
-
-            <div className="flex items-center gap-2.5 pt-2">
+          <div className="relative z-10 space-y-5">
+            <div className="pt-1">
               <img
-                src="/nims-favicon.png"
-                alt="NIMS Hospital"
-                className="w-10 h-10 rounded-xl object-contain bg-white p-1"
+                src="/images/nem-logo-dark.png"
+                alt="NeM Portal — NIMS E-Marketplace"
+                className="h-12 sm:h-14 w-auto object-contain"
               />
-              <div>
-                <div className="flex items-baseline tracking-tight leading-none">
-                  <span className="text-2xl font-black text-[#bd171c]">N</span>
-                  <span className="text-lg font-bold text-white mx-[0.5px]">e</span>
-                  <span className="text-2xl font-black text-[#bd171c]">M</span>
-                </div>
-                <div className="text-[10px] text-[#e5b64a] font-semibold tracking-wider uppercase mt-0.5">
-                  NIMS e-Marketplace
-                </div>
-              </div>
             </div>
 
             <div>
@@ -264,17 +247,11 @@ function VendorOtpLoginForm() {
             </form>
           )}
 
-          <div className="mt-6 pt-5 border-t border-slate-100 text-center space-y-2">
+          <div className="mt-6 pt-5 border-t border-slate-100 text-center">
             <p className="text-xs text-slate-500">
               New Vendor?{' '}
               <Link href="/register" className="text-[#bd171c] font-bold hover:underline">
                 Complete Vendor Registration →
-              </Link>
-            </p>
-            <p className="text-[11px] text-slate-400">
-              NIMS Procurement Admin?{' '}
-              <Link href="/login/admin" className="text-slate-700 font-semibold hover:text-[#bd171c] hover:underline">
-                Admin Login
               </Link>
             </p>
           </div>

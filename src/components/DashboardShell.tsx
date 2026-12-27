@@ -68,27 +68,17 @@ export default function DashboardShell({
   const navLinks = role === 'ADMIN' ? adminLinks : vendorLinks;
 
   const sidebarContent = (
-    <div className="flex flex-col h-full bg-[#232021] text-white w-64 shrink-0">
+    <div className="flex flex-col h-full bg-[#0d2230] text-white w-64 shrink-0">
       {/* Brand Header */}
-      <div className="h-16 px-5 flex items-center justify-between border-b border-white/10">
-        <Link href="/" className="flex items-center gap-2.5">
+      <div className="px-4 py-3.5 flex items-center justify-between border-b border-white/10">
+        <Link href="/" className="flex flex-col gap-1">
           <img
-            src="/nims-favicon.png"
-            alt="NIMS Hospital"
-            className="w-8 h-8 rounded-lg object-contain bg-white p-0.5"
+            src="/images/nem-logo-dark.png"
+            alt="NeM Portal — NIMS E-Marketplace"
+            className="h-10 w-auto object-contain object-left"
           />
-          <div>
-            <div className="flex items-baseline gap-1.5 leading-none">
-              <span className="tracking-tight">
-                <span className="text-xl font-black text-[#bd171c]">N</span>
-                <span className="text-sm font-bold text-white mx-[0.5px]">e</span>
-                <span className="text-xl font-black text-[#bd171c]">M</span>
-              </span>
-              <span className="text-[10px] font-bold text-[#e5b64a]">NIMS</span>
-            </div>
-            <div className="text-[10px] text-slate-400 mt-0.5 uppercase tracking-wider">
-              {role === 'ADMIN' ? 'Admin Console' : 'Vendor Portal'}
-            </div>
+          <div className="text-[10px] font-bold text-[#e5b64a] uppercase tracking-wider">
+            {role === 'ADMIN' ? 'Admin Console' : 'Vendor Portal'}
           </div>
         </Link>
         <button

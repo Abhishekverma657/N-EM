@@ -5,18 +5,18 @@ import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import {
   ArrowLeft,
-  Building2,
   CheckCircle2,
+  ChevronDown,
   Eye,
   EyeOff,
   FileText,
   FileUp,
+  HelpCircle,
   Landmark,
   Loader2,
   Plus,
   ShieldCheck,
   Trash2,
-  User,
 } from 'lucide-react';
 import { toast } from '@/components/Toaster';
 import { validateVendorRegistration } from '@/lib/validation';
@@ -74,15 +74,74 @@ const TENDER_KYC_DOCS = [
   },
 ];
 
+const INSTRUCTIONS = [
+  {
+    title: 'Name Of The Applicant / आवेदक का नाम:',
+    desc: 'Enter full name of the authorized signatory / proprietor as per PAN card. (पैन कार्ड के अनुसार आवेदक का पूरा नाम दर्ज करें।)',
+  },
+  {
+    title: 'Mobile Number / मोबाइल नंबर:',
+    desc: 'Enter active 10-digit mobile number for OTP login & tender SMS alerts. (ओटीपी लॉगिन और टेंडर अलर्ट के लिए 10 अंकों का मोबाइल नंबर दर्ज करें।)',
+  },
+  {
+    title: 'Email Id Of Applicant / ईमेल आईडी:',
+    desc: 'Enter valid business email ID for bid confirmation, shortlist & work order emails. (पुष्टिकरण और वर्क ऑर्डर ईमेल के लिए वैध ईमेल दर्ज करें।)',
+  },
+  {
+    title: 'Business Name & Type / व्यवसाय और संगठन का प्रकार:',
+    desc: 'Enter firm/company name as per GST/MSME certificate and select entity type. (जीएसटी/एमएसएमई प्रमाणपत्र के अनुसार व्यवसाय का नाम और प्रकार चुनें।)',
+  },
+  {
+    title: 'GST & PAN Details / जीएसटी और पैन विवरण:',
+    desc: 'Provide 10-character PAN and 15-character GSTIN (if registered). (10-अंकीय पैन और 15-अंकीय जीएसटी नंबर दर्ज करें।)',
+  },
+  {
+    title: 'Office Address, Pincode, State & District:',
+    desc: 'Enter complete registered business office address with pincode, state and district. (पिन कोड, राज्य और जिले के साथ पूरा कार्यालय पता दर्ज करें।)',
+  },
+  {
+    title: 'Bank & IFSC Verification / बैंक विवरण:',
+    desc: 'Enter IFSC code to auto-fetch bank & branch for EMD refunds and PO payments. (ईएमडी रिफंड और भुगतान के लिए बैंक और आईएफएससी कोड दर्ज करें।)',
+  },
+];
+
+const BENEFITS = [
+  {
+    q: 'Direct NIMS Hospital Work Orders',
+    a: 'Participate directly in 2,400+ bed hospital medical, civil, MEP, pharma & service tenders.',
+  },
+  {
+    q: 'Zero-Wait Bidding Access',
+    a: 'Register now and start booking Two-Envelope bids immediately even while KYC is under review.',
+  },
+  {
+    q: 'Transparent Evaluation & Live RA',
+    a: 'Track technical qualification, financial opening, L1 ranking, and Reverse Auctions online.',
+  },
+  {
+    q: 'Paperless KYC & Document Vault',
+    a: 'Upload PAN, GST, MSME & ISO certificates once and auto-attach them to every bid.',
+  },
+  {
+    q: 'Instant Email & SMS Notifications',
+    a: 'Receive automatic ZeptoMail emails and SMS alerts on registration, KYC, bid submission & shortlist.',
+  },
+];
+
 const INITIAL_FORM = {
   name: '',
   email: '',
   password: '',
   companyName: '',
+  organisationType: 'Proprietorship',
+  businessDealsIn: 'Products & Services',
   pan: '',
   gstin: '',
   phone: '',
   address: '',
+  pincode: '',
+  state: '',
+  district: '',
   accountHolderName: '',
   bankAccount: '',
   confirmBankAccount: '',
@@ -104,6 +163,8 @@ export default function RegisterPage() {
   const [customDocTitle, setCustomDocTitle] = useState('');
   const [kycDocs, setKycDocs] = useState<Record<string, UploadedDoc>>({});
   const [uploadingDoc, setUploadingDoc] = useState<string | null>(null);
+  const [acceptedPolicy, setAcceptedPolicy] = useState(true);
+  const [openFaq, setOpenFaq] = useState<number | null>(0);
   const [error, setError] = useState('');
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(false);
@@ -202,6 +263,10 @@ export default function RegisterPage() {
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError('');
+    if (!acceptedPolicy) {
+      toast.error('Please accept the Terms & Conditions and Vendor Policy.');
+      return;
+    }
     const errs = validateVendorRegistration(form);
     setFieldErrors(errs);
     const firstMsg = Object.values(errs)[0];
@@ -211,6 +276,15 @@ export default function RegisterPage() {
       return;
     }
 
+    const fullAddress = [
+      form.address.trim(),
+      form.district.trim(),
+      form.state.trim(),
+      form.pincode.trim() ? `PIN: ${form.pincode.trim()}` : '',
+    ]
+      .filter(Boolean)
+      .join(', ');
+
     setLoading(true);
     try {
       const res = await fetch('/api/auth/register', {
@@ -218,6 +292,7 @@ export default function RegisterPage() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           ...form,
+          address: fullAddress,
           kycDocuments: Object.values(kycDocs).map((d) => ({
             docName: d.docName,
             fileKey: d.fileKey,
@@ -242,485 +317,410 @@ export default function RegisterPage() {
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-100 via-white to-red-50/40 flex items-center justify-center p-4 sm:py-10">
-      <div className="w-full max-w-6xl bg-white rounded-3xl border border-slate-200 shadow-xl overflow-hidden grid grid-cols-1 lg:grid-cols-12">
-        {/* Left Branding Panel */}
-        <div className="lg:col-span-4 bg-[#232021] text-white p-8 flex flex-col justify-between relative overflow-hidden">
-          <div className="absolute -right-12 -top-12 w-48 h-48 rounded-full bg-[#bd171c]/25 blur-2xl" />
-          <div className="relative z-10 space-y-6">
-            <Link
-              href="/"
-              className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-300 hover:text-[#e5b64a] transition"
-            >
-              <ArrowLeft className="w-3.5 h-3.5" /> Back to NeM Portal
-            </Link>
+    <div className="bg-[#f4f6f9] pt-6 sm:pt-8 pb-16 overflow-x-hidden">
+      {/* Page Title Header */}
+      <div className="max-w-7xl mx-auto px-3 sm:px-6 pb-6 text-center">
+        <span className="inline-block px-3 py-1 rounded-full bg-red-50 border border-red-200 text-[#bd171c] text-[11px] font-bold uppercase tracking-wider mb-2">
+          NIMS E-Marketplace (NeM) • Vendor Onboarding
+        </span>
+        <h1 className="text-2xl sm:text-3xl font-extrabold text-[#232021]">
+          NeM Vendor Registration (Supplier / Contractor Account)
+        </h1>
+        <p className="text-sm text-slate-600 mt-1">
+          एनईएम विक्रेता एवं ठेकेदार खाता पंजीकरण — NIMS Hospital, Jaipur
+        </p>
+      </div>
 
-            <div className="flex items-center gap-2.5 pt-2">
-              <img
-                src="/nims-favicon.png"
-                alt="NIMS Hospital"
-                className="w-10 h-10 rounded-xl object-contain bg-white p-1"
-              />
-              <div>
-                <div className="flex items-baseline tracking-tight leading-none">
-                  <span className="text-2xl font-black text-[#bd171c]">N</span>
-                  <span className="text-lg font-bold text-white mx-[0.5px]">e</span>
-                  <span className="text-2xl font-black text-[#bd171c]">M</span>
-                </div>
-                <div className="text-[10px] text-[#e5b64a] font-semibold tracking-wider uppercase mt-0.5">
-                  NIMS e-Marketplace
-                </div>
-              </div>
-            </div>
-
-            <div>
-              <h2 className="text-2xl font-extrabold leading-snug">
-                Vendor Registration &amp; Onboarding
-              </h2>
-              <p className="text-xs text-slate-300 mt-2 leading-relaxed">
-                Register your firm on NeM to participate in NIMS Hospital Jaipur work orders across
-                medical equipment, construction, pharma, and services.
-              </p>
-            </div>
-
-            <div className="p-4 rounded-2xl bg-white/5 border border-white/10 space-y-2">
-              <div className="flex items-center gap-2 text-xs font-bold text-[#e5b64a]">
-                <CheckCircle2 className="w-4 h-4 shrink-0" />
-                Zero-Wait Provisional Bidding
-              </div>
-              <p className="text-[11px] text-slate-300 leading-relaxed">
-                Registration complete hone ke turant baad aap live work orders par bid book kar sakte
-                hain — chahe KYC verification abhi pending ho.
-              </p>
-            </div>
-
-            <ul className="space-y-2.5 text-xs text-slate-300 pt-1">
-              <li className="flex items-center gap-2">
-                <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
-                1. Personal &amp; Signatory Info
-              </li>
-              <li className="flex items-center gap-2">
-                <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
-                2. Company &amp; MSME Details
-              </li>
-              <li className="flex items-center gap-2">
-                <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
-                3. Tax &amp; Instant IFSC Bank Verification
-              </li>
-              <li className="flex items-center gap-2">
-                <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
-                4. All Tender &amp; KYC Documents (1-Click Reuse)
-              </li>
-            </ul>
-          </div>
-
-          <div className="relative z-10 pt-8 text-[11px] text-slate-400">
-            Already registered?{' '}
-            <Link href="/login" className="text-[#e5b64a] font-bold hover:underline">
-              Sign in here →
-            </Link>
-          </div>
-        </div>
-
-        {/* Right Registration Form */}
-        <div className="lg:col-span-8 p-6 sm:p-10 max-h-[92vh] overflow-y-auto">
-          <div className="mb-6">
-            <div className="inline-flex items-center gap-1.5 text-xs font-bold text-[#bd171c] uppercase tracking-wider mb-1">
-              <ShieldCheck className="w-4 h-4" /> New Vendor Registration
-            </div>
-            <h1 className="text-2xl font-extrabold text-[#232021]">Register Your Vendor Account</h1>
-            <p className="text-xs text-slate-500 mt-1">
-              Complete Personal Info, Company Details, Tax &amp; Bank Verification, and Tender Documents
+      {/* Main 2-Column Reference Layout */}
+      <div className="max-w-7xl mx-auto px-3 sm:px-6 pb-16 grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-7 items-start">
+        {/* LEFT COLUMN: Information Collection Form */}
+        <div className="lg:col-span-7 bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+          <div className="bg-[#0d2230] text-white px-5 py-4 border-b-4 border-[#bd171c]">
+            <h2 className="text-base font-bold">
+              NeM Registration – Information Collection Form
+            </h2>
+            <p className="text-xs text-slate-300 mt-0.5">
+              एनईएम पंजीकरण – जानकारी संग्रह फ़ॉर्म
             </p>
           </div>
 
-          {error && (
-            <div className="mb-5 p-3.5 rounded-xl bg-red-50 border border-red-200 text-xs text-red-700 font-semibold">
-              {error}
-            </div>
-          )}
-
-          <form onSubmit={handleSubmit} autoComplete="off" className="space-y-7">
-            {/* STEP 1: Personal Info */}
-            <div className="space-y-3.5">
-              <div className="text-xs font-bold uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
-                <User className="w-3.5 h-3.5 text-[#bd171c]" />
-                1. Personal &amp; Signatory Info
+          <form onSubmit={handleSubmit} autoComplete="off" className="p-5 sm:p-6 space-y-5">
+            {error && (
+              <div className="p-3 rounded-xl bg-red-50 border border-red-200 text-xs font-semibold text-red-700">
+                {error}
               </div>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">
-                    Authorized Signatory Name *
-                  </label>
+            )}
+
+            {/* Applicant Personal & Login Info */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label className="block text-xs font-bold text-slate-800 mb-1">
+                  NAME OF THE APPLICANT <span className="text-[#bd171c]">*</span>
+                  <span className="block text-[11px] font-normal text-slate-500">
+                    आवेदक का नाम
+                  </span>
+                </label>
+                <input
+                  required
+                  type="text"
+                  value={form.name}
+                  onChange={(e) => setForm({ ...form, name: e.target.value })}
+                  placeholder="Full Name of Applicant..."
+                  className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-[#bd171c]"
+                />
+                {fieldErrors.name && (
+                  <p className="text-[11px] text-red-600 mt-1">{fieldErrors.name}</p>
+                )}
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-slate-800 mb-1">
+                  MOBILE NUMBER OF APPLICANT <span className="text-[#bd171c]">*</span>
+                  <span className="block text-[11px] font-normal text-slate-500">
+                    आवेदक का मोबाइल नंबर
+                  </span>
+                </label>
+                <input
+                  required
+                  type="tel"
+                  inputMode="numeric"
+                  maxLength={10}
+                  value={form.phone}
+                  onChange={(e) =>
+                    setForm({ ...form, phone: e.target.value.replace(/\D/g, '').slice(0, 10) })
+                  }
+                  placeholder="10-digit Mobile Number"
+                  className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-[#bd171c]"
+                />
+                {fieldErrors.phone && (
+                  <p className="text-[11px] text-red-600 mt-1">{fieldErrors.phone}</p>
+                )}
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-slate-800 mb-1">
+                  EMAIL ID OF APPLICANT <span className="text-[#bd171c]">*</span>
+                  <span className="block text-[11px] font-normal text-slate-500">
+                    आवेदक की ईमेल आईडी
+                  </span>
+                </label>
+                <input
+                  required
+                  type="email"
+                  value={form.email}
+                  onChange={(e) => setForm({ ...form, email: e.target.value })}
+                  placeholder="business@company.com"
+                  className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-[#bd171c]"
+                />
+                {fieldErrors.email && (
+                  <p className="text-[11px] text-red-600 mt-1">{fieldErrors.email}</p>
+                )}
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-slate-800 mb-1">
+                  PORTAL PASSWORD <span className="text-[#bd171c]">*</span>
+                  <span className="block text-[11px] font-normal text-slate-500">
+                    खाते का पासवर्ड (कम से कम 6 अक्षर)
+                  </span>
+                </label>
+                <div className="relative">
                   <input
-                    type="text"
                     required
-                    value={form.name}
-                    onChange={(e) => {
-                      setForm({ ...form, name: e.target.value });
-                      setFieldErrors((p) => ({ ...p, name: '' }));
-                    }}
-                    placeholder="Full Name"
-                    className={`w-full px-3.5 py-2.5 rounded-xl border text-sm focus:ring-2 focus:ring-[#bd171c] focus:outline-none ${
-                      fieldErrors.name ? 'border-red-500 bg-red-50/40' : 'border-slate-300'
-                    }`}
+                    type={showPassword ? 'text' : 'password'}
+                    minLength={6}
+                    value={form.password}
+                    onChange={(e) => setForm({ ...form, password: e.target.value })}
+                    placeholder="Min 6 characters"
+                    className="w-full px-3.5 py-2.5 pr-10 rounded-lg border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-[#bd171c]"
                   />
-                  {fieldErrors.name && (
-                    <p className="text-[10px] mt-1 text-red-600 font-semibold">{fieldErrors.name}</p>
-                  )}
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword((v) => !v)}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 cursor-pointer"
+                  >
+                    {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                  </button>
                 </div>
-
-                <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">
-                    Phone Number <span className="text-[10px] font-normal text-slate-400">(10 digits)</span>
-                  </label>
-                  <input
-                    type="tel"
-                    inputMode="numeric"
-                    maxLength={10}
-                    value={form.phone}
-                    onChange={(e) => {
-                      const digits = e.target.value.replace(/\D/g, '').slice(0, 10);
-                      setForm({ ...form, phone: digits });
-                      setFieldErrors((p) => ({ ...p, phone: '' }));
-                    }}
-                    placeholder="98XXXXXXXX"
-                    className={`w-full px-3.5 py-2.5 rounded-xl border text-sm focus:ring-2 focus:ring-[#bd171c] focus:outline-none ${
-                      fieldErrors.phone ? 'border-red-500 bg-red-50/40' : 'border-slate-300'
-                    }`}
-                  />
-                  {fieldErrors.phone && (
-                    <p className="text-[10px] mt-1 text-red-600 font-semibold">{fieldErrors.phone}</p>
-                  )}
-                </div>
-
-                <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">
-                    Business Email *
-                  </label>
-                  <input
-                    type="email"
-                    required
-                    value={form.email}
-                    onChange={(e) => {
-                      setForm({ ...form, email: e.target.value });
-                      setFieldErrors((p) => ({ ...p, email: '' }));
-                    }}
-                    placeholder="you@company.com"
-                    className={`w-full px-3.5 py-2.5 rounded-xl border text-sm focus:ring-2 focus:ring-[#bd171c] focus:outline-none ${
-                      fieldErrors.email ? 'border-red-500 bg-red-50/40' : 'border-slate-300'
-                    }`}
-                  />
-                  {fieldErrors.email && (
-                    <p className="text-[10px] mt-1 text-red-600 font-semibold">{fieldErrors.email}</p>
-                  )}
-                </div>
-
-                <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">
-                    Password *
-                  </label>
-                  <div className="relative">
-                    <input
-                      type={showPassword ? 'text' : 'password'}
-                      required
-                      minLength={6}
-                      value={form.password}
-                      onChange={(e) => setForm({ ...form, password: e.target.value })}
-                      placeholder="Min 6 characters"
-                      className="w-full px-3.5 py-2.5 pr-10 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-[#bd171c] focus:outline-none"
-                    />
-                    <button
-                      type="button"
-                      onClick={() => setShowPassword(!showPassword)}
-                      className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 cursor-pointer"
-                      aria-label="Toggle Password"
-                    >
-                      {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                    </button>
-                  </div>
-                </div>
+                {fieldErrors.password && (
+                  <p className="text-[11px] text-red-600 mt-1">{fieldErrors.password}</p>
+                )}
               </div>
             </div>
 
-            {/* STEP 2: Company Info */}
-            <div className="space-y-3.5 pt-4 border-t border-slate-100">
-              <div className="text-xs font-bold uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
-                <Building2 className="w-3.5 h-3.5 text-[#bd171c]" />
-                2. Company / Firm Info
+            {/* Business Details */}
+            <div className="pt-3 border-t border-slate-200 grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label className="block text-xs font-bold text-slate-800 mb-1">
+                  BUSINESS NAME <span className="text-[#bd171c]">*</span>
+                  <span className="block text-[11px] font-normal text-slate-500">
+                    व्यवसाय / कंपनी का नाम
+                  </span>
+                </label>
+                <input
+                  required
+                  type="text"
+                  value={form.companyName}
+                  onChange={(e) => setForm({ ...form, companyName: e.target.value })}
+                  placeholder="Registered Firm / Company Name"
+                  className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-[#bd171c]"
+                />
+                {fieldErrors.companyName && (
+                  <p className="text-[11px] text-red-600 mt-1">{fieldErrors.companyName}</p>
+                )}
               </div>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">
-                    Company / Firm Name *
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    value={form.companyName}
-                    onChange={(e) => {
-                      setForm({ ...form, companyName: e.target.value });
-                      setFieldErrors((p) => ({ ...p, companyName: '' }));
-                    }}
-                    placeholder="ABC MedTech Pvt Ltd"
-                    className={`w-full px-3.5 py-2.5 rounded-xl border text-sm focus:ring-2 focus:ring-[#bd171c] focus:outline-none ${
-                      fieldErrors.companyName ? 'border-red-500 bg-red-50/40' : 'border-slate-300'
-                    }`}
-                  />
-                  {fieldErrors.companyName && (
-                    <p className="text-[10px] mt-1 text-red-600 font-semibold">{fieldErrors.companyName}</p>
-                  )}
-                </div>
 
-                <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">
-                    MSME Udyam No. (Optional)
-                  </label>
-                  <input
-                    type="text"
-                    maxLength={19}
-                    value={form.msmeNumber}
-                    onChange={(e) => {
-                      setForm({ ...form, msmeNumber: e.target.value.toUpperCase() });
-                      setFieldErrors((p) => ({ ...p, msmeNumber: '' }));
-                    }}
-                    placeholder="UDYAM-RJ-17-0012345"
-                    className={`w-full px-3.5 py-2.5 rounded-xl border text-sm uppercase focus:ring-2 focus:ring-[#bd171c] focus:outline-none ${
-                      fieldErrors.msmeNumber ? 'border-red-500 bg-red-50/40' : 'border-slate-300'
-                    }`}
-                  />
-                  {fieldErrors.msmeNumber && (
-                    <p className="text-[10px] mt-1 text-red-600 font-semibold">{fieldErrors.msmeNumber}</p>
-                  )}
-                </div>
+              <div>
+                <label className="block text-xs font-bold text-slate-800 mb-1">
+                  TYPE OF ORGANISATION <span className="text-[#bd171c]">*</span>
+                  <span className="block text-[11px] font-normal text-slate-500">
+                    संगठन का प्रकार
+                  </span>
+                </label>
+                <select
+                  value={form.organisationType}
+                  onChange={(e) => setForm({ ...form, organisationType: e.target.value })}
+                  className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-[#bd171c]"
+                >
+                  <option value="Proprietorship">Proprietorship Firm</option>
+                  <option value="Partnership">Partnership Firm</option>
+                  <option value="Private Limited">Private Limited Company</option>
+                  <option value="Public Limited">Public Limited Company</option>
+                  <option value="LLP">Limited Liability Partnership (LLP)</option>
+                  <option value="Society / Trust">Society / Trust / PSU</option>
+                </select>
+              </div>
 
-                <div className="sm:col-span-2">
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">
-                    Registered Business Address
-                  </label>
-                  <input
-                    type="text"
-                    value={form.address}
-                    onChange={(e) => setForm({ ...form, address: e.target.value })}
-                    placeholder="Full office address, city, state & pin code"
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-[#bd171c] focus:outline-none"
-                  />
-                </div>
+              <div>
+                <label className="block text-xs font-bold text-slate-800 mb-1">
+                  BUSINESS DEALS IN <span className="text-[#bd171c]">*</span>
+                  <span className="block text-[11px] font-normal text-slate-500">
+                    कंपनी प्रोडक्ट या सर्विसेज में डील करती है
+                  </span>
+                </label>
+                <select
+                  value={form.businessDealsIn}
+                  onChange={(e) => setForm({ ...form, businessDealsIn: e.target.value })}
+                  className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-[#bd171c]"
+                >
+                  <option value="Products & Services">Both Products &amp; Services</option>
+                  <option value="Products">Medical / Equipment / Products</option>
+                  <option value="Services">Hospital / AMC / Manpower Services</option>
+                  <option value="Civil & Infrastructure">Civil, Building &amp; MEP Works</option>
+                </select>
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-slate-800 mb-1">
+                  PAN NUMBER <span className="text-[#bd171c]">*</span>
+                  <span className="block text-[11px] font-normal text-slate-500">
+                    10-अंकीय पैन नंबर
+                  </span>
+                </label>
+                <input
+                  required
+                  type="text"
+                  maxLength={10}
+                  value={form.pan}
+                  onChange={(e) =>
+                    setForm({
+                      ...form,
+                      pan: e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 10),
+                    })
+                  }
+                  placeholder="ABCDE1234F"
+                  className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 text-sm uppercase focus:outline-none focus:ring-2 focus:ring-[#bd171c]"
+                />
+                {fieldErrors.pan && (
+                  <p className="text-[11px] text-red-600 mt-1">{fieldErrors.pan}</p>
+                )}
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-slate-800 mb-1">
+                  GST No. (if any) <span className="text-[#bd171c]">*</span>
+                  <span className="block text-[11px] font-normal text-slate-500">
+                    जीएसटी नंबर (15 अंक)
+                  </span>
+                </label>
+                <input
+                  required
+                  type="text"
+                  maxLength={15}
+                  value={form.gstin}
+                  onChange={(e) =>
+                    setForm({
+                      ...form,
+                      gstin: e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 15),
+                    })
+                  }
+                  placeholder="08ABCDE1234F1Z5"
+                  className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 text-sm uppercase focus:outline-none focus:ring-2 focus:ring-[#bd171c]"
+                />
+                {fieldErrors.gstin && (
+                  <p className="text-[11px] text-red-600 mt-1">{fieldErrors.gstin}</p>
+                )}
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-slate-800 mb-1">
+                  MSME / UDYAM NUMBER (Optional)
+                  <span className="block text-[11px] font-normal text-slate-500">
+                    एमएसएमई / उद्यम नंबर (यदि हो)
+                  </span>
+                </label>
+                <input
+                  type="text"
+                  value={form.msmeNumber}
+                  onChange={(e) => setForm({ ...form, msmeNumber: e.target.value.toUpperCase() })}
+                  placeholder="UDYAM-RJ-00-0000000"
+                  className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 text-sm uppercase focus:outline-none focus:ring-2 focus:ring-[#bd171c]"
+                />
               </div>
             </div>
 
-            {/* STEP 3: Tax & Bank Details + Free IFSC Verification */}
-            <div className="space-y-3.5 pt-4 border-t border-slate-100">
-              <div className="text-xs font-bold uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
-                <Landmark className="w-3.5 h-3.5 text-[#bd171c]" />
-                3. Tax &amp; Bank Details (Live IFSC Verification)
+            {/* Office Address, Pincode, State, District */}
+            <div className="pt-3 border-t border-slate-200 space-y-4">
+              <div>
+                <label className="block text-xs font-bold text-slate-800 mb-1">
+                  BUSINESS OFFICE ADDRESS <span className="text-[#bd171c]">*</span>
+                  <span className="block text-[11px] font-normal text-slate-500">
+                    व्यापार कार्यालय का पूरा पता
+                  </span>
+                </label>
+                <input
+                  required
+                  type="text"
+                  value={form.address}
+                  onChange={(e) => setForm({ ...form, address: e.target.value })}
+                  placeholder="Plot No., Street, Industrial Area / Landmark"
+                  className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-[#bd171c]"
+                />
               </div>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">
-                    PAN Number * <span className="text-[10px] font-normal text-slate-400">(10 chars)</span>
+                  <label className="block text-xs font-bold text-slate-800 mb-1">
+                    PINCODE / पिन कोड
                   </label>
                   <input
                     type="text"
-                    required
-                    maxLength={10}
-                    value={form.pan}
-                    onChange={(e) => {
-                      const val = e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '');
-                      setForm({ ...form, pan: val });
-                      setFieldErrors((p) => ({ ...p, pan: '' }));
-                    }}
-                    placeholder="AABCM1234D"
-                    className={`w-full px-3.5 py-2.5 rounded-xl border text-sm uppercase focus:ring-2 focus:ring-[#bd171c] focus:outline-none ${
-                      fieldErrors.pan ? 'border-red-500 bg-red-50/40' : 'border-slate-300'
-                    }`}
+                    maxLength={6}
+                    value={form.pincode}
+                    onChange={(e) =>
+                      setForm({ ...form, pincode: e.target.value.replace(/\D/g, '').slice(0, 6) })
+                    }
+                    placeholder="302001"
+                    className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-[#bd171c]"
                   />
-                  <p className={`text-[10px] mt-1 ${fieldErrors.pan ? 'text-red-600 font-semibold' : 'text-slate-400'}`}>
-                    {fieldErrors.pan || 'Format: 5 letters + 4 digits + 1 letter (e.g. AABCM1234D)'}
-                  </p>
                 </div>
-
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">
-                    GSTIN * <span className="text-[10px] font-normal text-slate-400">(15 chars)</span>
+                  <label className="block text-xs font-bold text-slate-800 mb-1">
+                    STATE / राज्य
                   </label>
                   <input
                     type="text"
-                    required
-                    maxLength={15}
-                    value={form.gstin}
-                    onChange={(e) => {
-                      const val = e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '');
-                      setForm({ ...form, gstin: val });
-                      setFieldErrors((p) => ({ ...p, gstin: '' }));
-                    }}
-                    placeholder="08AABCM1234D1Z5"
-                    className={`w-full px-3.5 py-2.5 rounded-xl border text-sm uppercase focus:ring-2 focus:ring-[#bd171c] focus:outline-none ${
-                      fieldErrors.gstin ? 'border-red-500 bg-red-50/40' : 'border-slate-300'
-                    }`}
+                    value={form.state}
+                    onChange={(e) => setForm({ ...form, state: e.target.value })}
+                    placeholder="Rajasthan"
+                    className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-[#bd171c]"
                   />
-                  <p className={`text-[10px] mt-1 ${fieldErrors.gstin ? 'text-red-600 font-semibold' : 'text-slate-400'}`}>
-                    {fieldErrors.gstin || '15-char GSTIN containing your PAN (e.g. 08AABCM1234D1Z5)'}
-                  </p>
                 </div>
-
-                <div className="sm:col-span-2">
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">
-                    Account Holder Name <span className="text-[10px] font-normal text-slate-400">(As per Bank Passbook / Cancelled Cheque)</span>
-                  </label>
-                  <input
-                    type="text"
-                    value={form.accountHolderName}
-                    onChange={(e) => {
-                      setForm({ ...form, accountHolderName: e.target.value });
-                      setFieldErrors((p) => ({ ...p, accountHolderName: '' }));
-                    }}
-                    placeholder="e.g. ABC MedTech Pvt Ltd or Rajesh Sharma"
-                    className={`w-full px-3.5 py-2.5 rounded-xl border text-sm focus:ring-2 focus:ring-[#bd171c] focus:outline-none ${
-                      fieldErrors.accountHolderName ? 'border-red-500 bg-red-50/40' : 'border-slate-300'
-                    }`}
-                  />
-                  {fieldErrors.accountHolderName && (
-                    <p className="text-[10px] mt-1 text-red-600 font-semibold">{fieldErrors.accountHolderName}</p>
-                  )}
-                </div>
-
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">
-                    Bank Account No. <span className="text-[10px] font-normal text-slate-400">(9–18 digits)</span>
+                  <label className="block text-xs font-bold text-slate-800 mb-1">
+                    DISTRICT / जिला
                   </label>
                   <input
                     type="text"
-                    inputMode="numeric"
-                    maxLength={18}
-                    value={form.bankAccount}
-                    onChange={(e) => {
-                      const digits = e.target.value.replace(/\D/g, '').slice(0, 18);
-                      setForm({ ...form, bankAccount: digits });
-                      setFieldErrors((p) => ({ ...p, bankAccount: '', confirmBankAccount: '' }));
-                    }}
-                    placeholder="Enter 9–18 digit account no."
-                    className={`w-full px-3.5 py-2.5 rounded-xl border text-sm focus:ring-2 focus:ring-[#bd171c] focus:outline-none ${
-                      fieldErrors.bankAccount ? 'border-red-500 bg-red-50/40' : 'border-slate-300'
-                    }`}
+                    value={form.district}
+                    onChange={(e) => setForm({ ...form, district: e.target.value })}
+                    placeholder="Jaipur"
+                    className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-[#bd171c]"
                   />
-                  <p className={`text-[10px] mt-1 ${fieldErrors.bankAccount ? 'text-red-600 font-semibold' : 'text-slate-400'}`}>
-                    {fieldErrors.bankAccount || 'Digits only (9 to 18 digits)'}
-                  </p>
-                </div>
-
-                <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">
-                    Confirm Account No.
-                  </label>
-                  <input
-                    type="text"
-                    inputMode="numeric"
-                    maxLength={18}
-                    onPaste={(e) => e.preventDefault()}
-                    value={form.confirmBankAccount}
-                    onChange={(e) => {
-                      const digits = e.target.value.replace(/\D/g, '').slice(0, 18);
-                      setForm({ ...form, confirmBankAccount: digits });
-                      setFieldErrors((p) => ({ ...p, confirmBankAccount: '' }));
-                    }}
-                    placeholder="Re-enter bank account no."
-                    className={`w-full px-3.5 py-2.5 rounded-xl border text-sm focus:ring-2 focus:ring-[#bd171c] focus:outline-none ${
-                      fieldErrors.confirmBankAccount ||
-                      (form.confirmBankAccount && form.confirmBankAccount !== form.bankAccount)
-                        ? 'border-red-500 bg-red-50/40'
-                        : form.confirmBankAccount && form.confirmBankAccount === form.bankAccount
-                          ? 'border-emerald-500 bg-emerald-50/30'
-                          : 'border-slate-300'
-                    }`}
-                  />
-                  {fieldErrors.confirmBankAccount ? (
-                    <p className="text-[10px] mt-1 text-red-600 font-semibold">{fieldErrors.confirmBankAccount}</p>
-                  ) : form.confirmBankAccount && form.confirmBankAccount !== form.bankAccount ? (
-                    <p className="text-[10px] mt-1 text-red-600 font-semibold">Account numbers do not match</p>
-                  ) : form.confirmBankAccount && form.confirmBankAccount === form.bankAccount ? (
-                    <p className="text-[10px] mt-1 text-emerald-600 font-semibold">Account numbers matched ✓</p>
-                  ) : (
-                    <p className="text-[10px] mt-1 text-slate-400">Re-type account number to confirm</p>
-                  )}
-                </div>
-
-                <div className="sm:col-span-2">
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">
-                    IFSC Code (Auto-Fetch Bank &amp; Branch)
-                  </label>
-                  <div className="flex gap-2">
-                    <input
-                      type="text"
-                      maxLength={11}
-                      value={form.ifsc}
-                      onChange={(e) => {
-                        const val = e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '');
-                        setForm((prev) => ({
-                          ...prev,
-                          ifsc: val,
-                          bankName: val.length === 11 ? prev.bankName : '',
-                          bankBranch: val.length === 11 ? prev.bankBranch : '',
-                        }));
-                        setFieldErrors((p) => ({ ...p, ifsc: '' }));
-                        setIfscError('');
-                        if (val.length === 11) {
-                          verifyIfsc(val);
-                        } else {
-                          setIfscInfo(null);
-                        }
-                      }}
-                      placeholder="SBIN0001234"
-                      className={`flex-1 px-3.5 py-2.5 rounded-xl border text-sm uppercase focus:ring-2 focus:ring-[#bd171c] focus:outline-none ${
-                        fieldErrors.ifsc ? 'border-red-500 bg-red-50/40' : 'border-slate-300'
-                      }`}
-                    />
-                    <button
-                      type="button"
-                      onClick={() => verifyIfsc()}
-                      disabled={ifscLoading || form.ifsc.length !== 11}
-                      className="px-4 py-2.5 rounded-xl bg-[#232021] hover:bg-[#bd171c] text-white text-xs font-bold disabled:opacity-50 cursor-pointer shrink-0 transition"
-                    >
-                      {ifscLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Verify IFSC'}
-                    </button>
-                  </div>
-                  {(fieldErrors.ifsc || ifscError) && (
-                    <p className="text-[10px] mt-1 text-red-600 font-semibold">{fieldErrors.ifsc || ifscError}</p>
-                  )}
-                  {ifscInfo && (
-                    <div className="mt-2.5 p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-900 grid grid-cols-1 sm:grid-cols-2 gap-2">
-                      <div className="flex items-start gap-2">
-                        <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
-                        <div>
-                          <div className="text-[10px] uppercase font-bold text-emerald-700">Bank Name</div>
-                          <div className="font-extrabold">{ifscInfo.bank}</div>
-                        </div>
-                      </div>
-                      <div>
-                        <div className="text-[10px] uppercase font-bold text-emerald-700">Branch &amp; Location</div>
-                        <div className="font-bold">
-                          {ifscInfo.branch} ({ifscInfo.city}, {ifscInfo.state})
-                        </div>
-                      </div>
-                    </div>
-                  )}
                 </div>
               </div>
             </div>
 
-            {/* STEP 4: All Tender & KYC Documents */}
-            <div className="space-y-3.5 pt-4 border-t border-slate-100">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div>
-                  <div className="text-xs font-bold uppercase tracking-wider text-slate-500">
-                    4. Tender &amp; KYC Documents Upload
-                  </div>
-                  <p className="text-[11px] text-slate-400 mt-0.5">
-                    Upload your KYC &amp; tender documents once here — reuse them in 1 click on every work order!
-                  </p>
+            {/* Bank Account & IFSC Verification */}
+            <div className="pt-3 border-t border-slate-200 space-y-3">
+              <div className="flex items-center justify-between">
+                <h3 className="text-xs font-extrabold uppercase tracking-wider text-slate-800 flex items-center gap-1.5">
+                  <Landmark className="w-4 h-4 text-[#bd171c]" />
+                  Bank Details for EMD Refund &amp; Payments (Optional)
+                </h3>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <input
+                  type="text"
+                  value={form.accountHolderName}
+                  onChange={(e) => setForm({ ...form, accountHolderName: e.target.value })}
+                  placeholder="Account Holder Name"
+                  className="px-3.5 py-2.5 rounded-lg border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-[#bd171c]"
+                />
+                <div className="flex gap-2 min-w-0">
+                  <input
+                    type="text"
+                    maxLength={11}
+                    value={form.ifsc}
+                    onChange={(e) =>
+                      setForm({
+                        ...form,
+                        ifsc: e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 11),
+                      })
+                    }
+                    placeholder="IFSC Code (e.g. SBIN0001234)"
+                    className="min-w-0 flex-1 px-3.5 py-2.5 rounded-lg border border-slate-300 text-sm uppercase focus:outline-none focus:ring-2 focus:ring-[#bd171c]"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => verifyIfsc()}
+                    disabled={ifscLoading}
+                    className="px-3.5 py-2.5 rounded-lg bg-[#0d2230] text-white text-xs font-bold hover:bg-[#bd171c] transition cursor-pointer shrink-0"
+                  >
+                    {ifscLoading ? '...' : 'Verify'}
+                  </button>
                 </div>
-                <span className="text-[11px] font-bold px-2.5 py-1 rounded-full bg-slate-100 text-slate-700">
-                  {Object.keys(kycDocs).length} / {docSlots.length} Uploaded
+                <input
+                  type="text"
+                  value={form.bankAccount}
+                  onChange={(e) =>
+                    setForm({ ...form, bankAccount: e.target.value.replace(/\D/g, '') })
+                  }
+                  placeholder="Bank Account Number"
+                  className="px-3.5 py-2.5 rounded-lg border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-[#bd171c]"
+                />
+                <input
+                  type="text"
+                  value={form.confirmBankAccount}
+                  onChange={(e) =>
+                    setForm({ ...form, confirmBankAccount: e.target.value.replace(/\D/g, '') })
+                  }
+                  placeholder="Confirm Account Number"
+                  className="px-3.5 py-2.5 rounded-lg border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-[#bd171c]"
+                />
+              </div>
+
+              {ifscError && <p className="text-[11px] text-red-600">{ifscError}</p>}
+              {ifscInfo && (
+                <div className="p-2.5 rounded-lg bg-emerald-50 border border-emerald-200 text-xs text-emerald-800 font-semibold">
+                  ✓ {ifscInfo.bank} — {ifscInfo.branch}, {ifscInfo.city} ({ifscInfo.state})
+                </div>
+              )}
+              {fieldErrors.confirmBankAccount && (
+                <p className="text-[11px] text-red-600">{fieldErrors.confirmBankAccount}</p>
+              )}
+            </div>
+
+            {/* Optional KYC Documents */}
+            <div className="pt-3 border-t border-slate-200 space-y-3">
+              <div className="flex items-center justify-between">
+                <h3 className="text-xs font-extrabold uppercase tracking-wider text-slate-800 flex items-center gap-1.5">
+                  <ShieldCheck className="w-4 h-4 text-[#bd171c]" />
+                  Supporting KYC Documents (Optional — Upload Now or Later)
+                </h3>
+                <span className="text-[11px] font-semibold text-slate-500">
+                  {Object.keys(kycDocs).length} uploaded
                 </span>
               </div>
 
@@ -731,12 +731,17 @@ export default function RegisterPage() {
                   return (
                     <div
                       key={slot.name}
-                      className="p-3.5 rounded-xl border border-slate-200 bg-slate-50/70 flex flex-col justify-between gap-2.5"
+                      className={`p-3 rounded-xl border text-xs space-y-2 ${
+                        uploaded
+                          ? 'border-emerald-300 bg-emerald-50/40'
+                          : 'border-slate-200 bg-slate-50/70'
+                      }`}
                     >
                       <div className="flex items-start justify-between gap-2">
-                        <div className="min-w-0">
-                          <div className="text-xs font-bold text-slate-800 flex items-center gap-1.5">
-                            <span className="truncate">{slot.name}</span>
+                        <div>
+                          <div className="font-bold text-slate-900 flex items-center gap-1">
+                            {uploaded && <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />}
+                            {slot.name}
                           </div>
                           <div className="text-[11px] text-slate-500">{slot.hint}</div>
                         </div>
@@ -750,8 +755,7 @@ export default function RegisterPage() {
                                 return copy;
                               })
                             }
-                            className="text-slate-400 hover:text-red-600 cursor-pointer shrink-0"
-                            title="Remove"
+                            className="text-slate-400 hover:text-red-600 cursor-pointer"
                           >
                             <Trash2 className="w-3.5 h-3.5" />
                           </button>
@@ -759,35 +763,23 @@ export default function RegisterPage() {
                       </div>
 
                       {uploaded && (
-                        <div className="flex items-center gap-2.5 p-2 rounded-lg bg-white border border-emerald-200">
-                          {uploaded.isImage ? (
-                            <img
-                              src={uploaded.previewUrl}
-                              alt={slot.name}
-                              className="w-10 h-10 rounded object-cover border border-slate-200 shrink-0"
-                            />
-                          ) : (
-                            <div className="w-10 h-10 rounded bg-red-50 text-[#bd171c] flex items-center justify-center shrink-0">
-                              <FileText className="w-5 h-5" />
-                            </div>
-                          )}
-                          <div className="min-w-0 flex-1">
-                            <div className="text-[11px] font-bold text-emerald-700 truncate">
-                              {uploaded.fileName}
-                            </div>
-                            <a
-                              href={uploaded.previewUrl}
-                              target="_blank"
-                              rel="noreferrer"
-                              className="text-[10px] font-semibold text-[#bd171c] hover:underline"
-                            >
-                              Preview File ↗
-                            </a>
-                          </div>
+                        <div className="flex items-center gap-2 p-1.5 rounded bg-white border border-emerald-200">
+                          <FileText className="w-4 h-4 text-[#bd171c] shrink-0" />
+                          <span className="text-[11px] font-semibold text-emerald-700 truncate flex-1">
+                            {uploaded.fileName}
+                          </span>
+                          <a
+                            href={uploaded.previewUrl}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="text-[10px] font-bold text-[#bd171c] hover:underline"
+                          >
+                            Preview ↗
+                          </a>
                         </div>
                       )}
 
-                      <label className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg border border-slate-300 bg-white hover:border-[#bd171c] text-xs font-semibold text-slate-700 cursor-pointer transition">
+                      <label className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:border-[#bd171c] text-[11px] font-semibold text-slate-700 cursor-pointer transition">
                         {isUploading ? (
                           <Loader2 className="w-3.5 h-3.5 animate-spin text-[#bd171c]" />
                         ) : (
@@ -806,34 +798,98 @@ export default function RegisterPage() {
                 })}
               </div>
 
-              {/* Add Extra Custom Document Slot */}
-              <div className="flex flex-col sm:flex-row gap-2 pt-1">
+              <div className="flex flex-col sm:flex-row gap-2">
                 <input
                   type="text"
                   value={customDocTitle}
                   onChange={(e) => setCustomDocTitle(e.target.value)}
-                  placeholder="Need another document? Type document name (e.g. Drug License / AERB)"
-                  className="flex-1 px-3.5 py-2 rounded-xl border border-slate-300 text-xs focus:outline-none focus:ring-1 focus:ring-[#bd171c]"
+                  placeholder="Add custom document (e.g. Drug License / AERB Certificate)"
+                  className="flex-1 px-3 py-2 rounded-lg border border-slate-300 text-xs focus:outline-none focus:ring-1 focus:ring-[#bd171c]"
                 />
                 <button
                   type="button"
                   onClick={handleAddCustomDocSlot}
-                  className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl bg-slate-900 hover:bg-[#bd171c] text-white text-xs font-bold cursor-pointer shrink-0 transition"
+                  className="inline-flex items-center justify-center gap-1 px-3.5 py-2 rounded-lg bg-[#0d2230] hover:bg-[#bd171c] text-white text-xs font-bold cursor-pointer shrink-0 transition"
                 >
-                  <Plus className="w-3.5 h-3.5" /> Add Document Slot
+                  <Plus className="w-3.5 h-3.5" /> Add Slot
                 </button>
               </div>
             </div>
 
-            <button
-              type="submit"
-              disabled={loading || uploadingDoc !== null}
-              className="w-full py-3.5 rounded-xl bg-[#bd171c] hover:bg-[#991115] text-white font-bold text-sm transition shadow-sm cursor-pointer disabled:opacity-60 flex items-center justify-center gap-2"
-            >
-              {loading && <Loader2 className="w-4 h-4 animate-spin" />}
-              {loading ? 'Creating Vendor Account...' : 'Complete Vendor Registration & Start Bidding'}
-            </button>
+            {/* Policy Acceptance & Submit */}
+            <div className="pt-2 space-y-4">
+              <label className="flex items-start gap-2.5 text-xs text-slate-700 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={acceptedPolicy}
+                  onChange={(e) => setAcceptedPolicy(e.target.checked)}
+                  className="mt-0.5 w-4 h-4 accent-[#bd171c]"
+                />
+                <span>
+                  I confirm that all details submitted above are accurate and I accept NIMS
+                  E-Marketplace (NeM) Vendor Terms, Confidentiality &amp; Tender Compliance Policy.
+                </span>
+              </label>
+
+              <button
+                type="submit"
+                disabled={loading || uploadingDoc !== null}
+                className="w-full py-3.5 rounded-xl bg-[#bd171c] hover:bg-[#991115] text-white font-bold text-sm transition shadow-md cursor-pointer disabled:opacity-60 flex items-center justify-center gap-2"
+              >
+                {loading && <Loader2 className="w-4 h-4 animate-spin" />}
+                {loading
+                  ? 'Creating Vendor Account...'
+                  : 'Submit Application & Open Vendor Portal'}
+              </button>
+            </div>
           </form>
+        </div>
+
+        {/* RIGHT COLUMN: Instructions to Fill + Benefits (matching reference site) */}
+        <div className="lg:col-span-5 space-y-6">
+          <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+            <div className="bg-[#0d2230] text-white px-5 py-4 border-b-4 border-[#e5b64a]">
+              <h2 className="text-base font-bold">INSTRUCTIONS TO FILL</h2>
+              <p className="text-xs text-slate-300 mt-0.5">फॉर्म भरने के निर्देश</p>
+            </div>
+            <div className="p-5 space-y-4 divide-y divide-slate-100">
+              {INSTRUCTIONS.map((item, idx) => (
+                <div key={idx} className={idx > 0 ? 'pt-3.5' : ''}>
+                  <h3 className="text-xs font-extrabold text-[#232021]">{item.title}</h3>
+                  <p className="text-xs text-slate-600 mt-1 leading-relaxed">{item.desc}</p>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+            <div className="bg-slate-900 text-white px-5 py-3.5 flex items-center gap-2">
+              <HelpCircle className="w-4 h-4 text-[#e5b64a]" />
+              <h2 className="text-sm font-bold">Benefits of NeM Registration</h2>
+            </div>
+            <div className="divide-y divide-slate-100">
+              {BENEFITS.map((b, i) => {
+                const open = openFaq === i;
+                return (
+                  <div key={i} className="p-4">
+                    <button
+                      type="button"
+                      onClick={() => setOpenFaq(open ? null : i)}
+                      className="w-full flex items-center justify-between text-left text-xs font-bold text-[#232021] cursor-pointer"
+                    >
+                      <span>{b.q}</span>
+                      <ChevronDown
+                        className={`w-4 h-4 text-[#bd171c] transition-transform ${
+                          open ? 'rotate-180' : ''
+                        }`}
+                      />
+                    </button>
+                    {open && <p className="text-xs text-slate-600 mt-2 leading-relaxed">{b.a}</p>}
+                  </div>
+                );
+              })}
+            </div>
+          </div>
         </div>
       </div>
     </div>

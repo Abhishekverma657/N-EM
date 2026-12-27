@@ -132,50 +132,74 @@ async function DynamicBidsAndProjects() {
           {bids.map((bid) => (
             <div
               key={bid._id}
-              className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm hover:shadow-md transition flex flex-col justify-between gap-4"
+              className="bg-white rounded-xl border border-slate-200 hover:border-slate-300 shadow-sm hover:shadow-md transition-all flex flex-col justify-between overflow-hidden"
             >
-              <div>
-                <div className="flex items-center justify-between gap-2 mb-2">
-                  <span className="text-xs font-bold text-[#bd171c] bg-red-50 px-2.5 py-1 rounded-md">
+              {/* Card Header */}
+              <div className="px-5 py-3 border-b border-slate-100 flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2 text-xs">
+                  <Link
+                    href={`/bids/${bid._id}`}
+                    className="font-bold text-[#bd171c] hover:underline tracking-tight"
+                  >
                     {bid.bidNumber}
+                  </Link>
+                  <span className="text-slate-300">|</span>
+                  <span className="text-[11px] font-semibold text-slate-500 uppercase">
+                    {bid.bidType}
                   </span>
-                  <BidStatusBadge status={bid.status} />
                 </div>
-                <h3 className="font-bold text-slate-900 text-base leading-snug mb-2">
+                <BidStatusBadge status={bid.status} />
+              </div>
+
+              {/* Card Body */}
+              <div className="px-5 py-4 space-y-3 flex-1">
+                <Link
+                  href={`/bids/${bid._id}`}
+                  className="block font-bold text-slate-900 hover:text-[#bd171c] transition text-base leading-snug line-clamp-2"
+                >
                   {bid.title}
-                </h3>
-                <div className="grid grid-cols-2 gap-2 text-xs text-slate-600">
-                  <div>
-                    <span className="text-slate-400">Department:</span> {bid.department}
+                </Link>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs text-slate-600 pt-1">
+                  <div className="flex items-center gap-2">
+                    <Building2 className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                    <span className="truncate font-medium text-slate-700">{bid.department}</span>
                   </div>
-                  <div>
-                    <span className="text-slate-400">Category:</span> {bid.category}
+                  <div className="flex items-center gap-2">
+                    <FileText className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                    <span className="truncate text-slate-600">{bid.category}</span>
                   </div>
-                  <div>
-                    <span className="text-slate-400">Type:</span>{' '}
-                    <span className="font-semibold text-slate-800">{bid.bidType}</span>
-                  </div>
-                  <div>
-                    <span className="text-slate-400">End Date:</span>{' '}
-                    <span className="font-semibold text-slate-800">
-                      {new Date(bid.endDate).toLocaleDateString('en-IN')}
+                  <div className="flex items-center gap-2">
+                    <Timer className="w-3.5 h-3.5 text-[#bd171c] shrink-0" />
+                    <span>
+                      Closes:{' '}
+                      <strong className="text-slate-800">
+                        {new Date(bid.endDate).toLocaleDateString('en-IN')}
+                      </strong>
                     </span>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                    <span className="text-slate-500">NIMS Hospital, Jaipur</span>
                   </div>
                 </div>
               </div>
 
-              <div className="pt-3 border-t border-slate-100 flex items-center justify-between">
-                <div className="text-xs text-slate-500">
-                  Est. Value:{' '}
-                  <span className="font-bold text-slate-900">
+              {/* Card Footer */}
+              <div className="px-5 py-3 bg-slate-50/70 border-t border-slate-100 flex items-center justify-between gap-3">
+                <div>
+                  <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-400 block">
+                    Estimated Value
+                  </span>
+                  <span className="font-extrabold text-sm text-slate-900">
                     ₹{Number(bid.estimatedValue || 0).toLocaleString('en-IN')}
                   </span>
                 </div>
                 <Link
                   href={`/bids/${bid._id}`}
-                  className="px-4 py-2 rounded-lg bg-[#bd171c] hover:bg-[#991115] text-white text-xs font-semibold transition"
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#0d2230] hover:bg-[#bd171c] text-white text-xs font-semibold transition"
                 >
-                  View &amp; Book Bid
+                  View &amp; Book Bid <ArrowRight className="w-3.5 h-3.5" />
                 </Link>
               </div>
             </div>
@@ -262,16 +286,26 @@ function BidsSectionFallback() {
 }
 
 const CATEGORY_CARDS = [
-  { name: 'Medical Equipment', icon: Stethoscope, desc: 'MRI, CT, ICU Monitors & Diagnostics' },
-  { name: 'Civil & Building Construction', icon: Building2, desc: 'Hospital Blocks, Wards & Modular OT' },
-  { name: 'MEP, HVAC & Electrical Works', icon: Wrench, desc: 'Chillers, Lifts, MGPS & Solar' },
-  { name: 'Surgical Consumables', icon: Syringe, desc: 'Sutures, Gloves, Implants & Kits' },
-  { name: 'Pharmaceuticals & Lab', icon: FlaskConical, desc: 'Medicines, Reagents & Analyzers' },
-  { name: 'IT & Infrastructure', icon: Cpu, desc: 'HIS Software, CCTV & Networking' },
-  { name: 'Hospital Services', icon: HeartHandshake, desc: 'Housekeeping, Security & Manpower' },
-  { name: 'Biomedical Waste & Laundry', icon: Trash2, desc: 'BMW Disposal & Linen Management' },
-  { name: 'Catering & Dietary Services', icon: Utensils, desc: 'Patient & Campus Kitchen Services' },
-  { name: 'Furniture & Hospital Fixtures', icon: Sofa, desc: 'ICU Beds, Trolleys & OT Tables' },
+  {
+    name: 'Medical Equipment',
+    iconImg: '/images/cat-medical-equipment.svg?v=3',
+    desc: 'MRI, CT, ICU Monitors & Diagnostics',
+  },
+  {
+    name: 'Civil & Building Construction',
+    iconImg: '/images/cat-civil-construction.png?v=3',
+    desc: 'Hospital Blocks, Wards & Modular OT',
+  },
+  {
+    name: 'MEP, HVAC & Electrical Works',
+    iconImg: '/images/cat-mep-electrical.png?v=3',
+    desc: 'Chillers, Lifts, MGPS & Solar',
+  },
+  {
+    name: 'Pharmaceuticals & Lab',
+    iconImg: '/images/cat-pharma-lab.svg?v=4',
+    desc: 'Medicines, Reagents & Analyzers',
+  },
 ];
 
 export default function HomePage() {
@@ -281,44 +315,91 @@ export default function HomePage() {
         <DynamicHeroSlider />
       </Suspense>
 
-      <section className="bg-[#232021] text-white py-6">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 grid grid-cols-2 md:grid-cols-4 gap-6 text-center md:text-left">
-          <div className="flex items-center gap-3 justify-center md:justify-start">
-            <div className="p-2.5 rounded-xl bg-[#bd171c]/20 text-[#e5b64a]">
-              <Lock className="w-5 h-5" />
+      <section className="bg-gradient-to-r from-[#0d2230] via-[#132e3f] to-[#0d2230] text-white py-4 border-y border-white/10 shadow-md">
+        <div className="max-w-7xl mx-auto px-3 sm:px-6 grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3.5">
+          <Link
+            href="/bids"
+            className="flex items-center gap-2.5 sm:gap-3.5 group bg-white/[0.06] hover:bg-white/[0.12] border border-white/10 hover:border-[#e5b64a]/60 p-2.5 sm:p-3 rounded-xl sm:rounded-2xl transition-all min-w-0"
+          >
+            <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-xl overflow-hidden shadow-md ring-1 ring-white/20 shrink-0 bg-[#1a1819]">
+              <img
+                src="/images/icon-procurement.png"
+                alt="Procurement"
+                className="w-full h-full object-cover scale-105 group-hover:scale-110 transition-transform"
+              />
             </div>
-            <div>
-              <div className="font-bold text-sm">Sealed Two-Envelope</div>
-              <div className="text-xs text-slate-400">Financials hidden till Tech Eval</div>
+            <div className="min-w-0">
+              <div className="font-bold text-xs sm:text-[15px] text-white group-hover:text-[#e5b64a] transition truncate">
+                Procurement
+              </div>
+              <div className="text-[10px] sm:text-[11px] text-slate-300 truncate">
+                Medical, Civil, Pharma &amp; Supplies
+              </div>
             </div>
-          </div>
-          <div className="flex items-center gap-3 justify-center md:justify-start">
-            <div className="p-2.5 rounded-xl bg-[#bd171c]/20 text-[#e5b64a]">
-              <CheckCircle2 className="w-5 h-5" />
+          </Link>
+
+          <Link
+            href="/bids?status=ONGOING"
+            className="flex items-center gap-2.5 sm:gap-3.5 group bg-white/[0.06] hover:bg-white/[0.12] border border-white/10 hover:border-[#e5b64a]/60 p-2.5 sm:p-3 rounded-xl sm:rounded-2xl transition-all min-w-0"
+          >
+            <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-xl overflow-hidden shadow-md ring-1 ring-white/20 shrink-0 bg-[#1a1819]">
+              <img
+                src="/images/icon-tendering.png"
+                alt="Tendering"
+                className="w-full h-full object-cover scale-125 group-hover:scale-[1.3] transition-transform"
+              />
             </div>
-            <div>
-              <div className="font-bold text-sm">Zero-Wait Bidding</div>
-              <div className="text-xs text-slate-400">Bid while KYC is Pending</div>
+            <div className="min-w-0">
+              <div className="font-bold text-xs sm:text-[15px] text-white group-hover:text-[#e5b64a] transition truncate">
+                Tendering
+              </div>
+              <div className="text-[10px] sm:text-[11px] text-slate-300 truncate">
+                Transparent Two-Envelope e-Tenders
+              </div>
             </div>
-          </div>
-          <div className="flex items-center gap-3 justify-center md:justify-start">
-            <div className="p-2.5 rounded-xl bg-[#bd171c]/20 text-[#e5b64a]">
-              <Timer className="w-5 h-5" />
+          </Link>
+
+          <Link
+            href="/bids"
+            className="flex items-center gap-2.5 sm:gap-3.5 group bg-white/[0.06] hover:bg-white/[0.12] border border-white/10 hover:border-[#e5b64a]/60 p-2.5 sm:p-3 rounded-xl sm:rounded-2xl transition-all min-w-0"
+          >
+            <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-xl overflow-hidden shadow-md ring-1 ring-white/20 shrink-0 bg-[#1a1819]">
+              <img
+                src="/images/icon-bidding.png"
+                alt="Bidding"
+                className="w-full h-full object-cover scale-105 group-hover:scale-110 transition-transform"
+              />
             </div>
-            <div>
-              <div className="font-bold text-sm">Live Reverse Auction</div>
-              <div className="text-xs text-slate-400">Auto-extension anti-sniping</div>
+            <div className="min-w-0">
+              <div className="font-bold text-xs sm:text-[15px] text-white group-hover:text-[#e5b64a] transition truncate">
+                Bidding
+              </div>
+              <div className="text-[10px] sm:text-[11px] text-slate-300 truncate">
+                Zero-Wait Sealed Bid Submission
+              </div>
             </div>
-          </div>
-          <div className="flex items-center gap-3 justify-center md:justify-start">
-            <div className="p-2.5 rounded-xl bg-[#bd171c]/20 text-[#e5b64a]">
-              <FileText className="w-5 h-5" />
+          </Link>
+
+          <Link
+            href="/bids?type=BID_TO_RA"
+            className="flex items-center gap-2.5 sm:gap-3.5 group bg-white/[0.06] hover:bg-white/[0.12] border border-white/10 hover:border-[#e5b64a]/60 p-2.5 sm:p-3 rounded-xl sm:rounded-2xl transition-all min-w-0"
+          >
+            <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-xl overflow-hidden shadow-md ring-1 ring-white/20 shrink-0 bg-[#1a1819]">
+              <img
+                src="/images/icon-reverse-auction.png"
+                alt="Reverse Auction"
+                className="w-full h-full object-cover scale-105 group-hover:scale-110 transition-transform"
+              />
             </div>
-            <div>
-              <div className="font-bold text-sm">All Work Categories</div>
-              <div className="text-xs text-slate-400">Sq.Ft, BOQ, Equipment, Services</div>
+            <div className="min-w-0">
+              <div className="font-bold text-xs sm:text-[15px] text-white group-hover:text-[#e5b64a] transition truncate">
+                Reverse Auction
+              </div>
+              <div className="text-[10px] sm:text-[11px] text-slate-300 truncate">
+                Live L1 Price Discovery &amp; Anti-Sniping
+              </div>
             </div>
-          </div>
+          </Link>
         </div>
       </section>
 
@@ -333,34 +414,40 @@ export default function HomePage() {
             </p>
           </div>
           <Link
-            href="/bids"
+            href="/categories"
             className="text-sm font-semibold text-[#bd171c] hover:underline inline-flex items-center gap-1"
           >
             All Categories <ArrowRight className="w-4 h-4" />
           </Link>
         </div>
 
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3.5">
-          {CATEGORY_CARDS.map((cat) => {
-            const Icon = cat.icon;
-            return (
-              <Link
-                key={cat.name}
-                href={`/bids?category=${encodeURIComponent(cat.name)}`}
-                className="group bg-white rounded-2xl border border-slate-200 p-4 shadow-sm hover:border-[#bd171c] hover:shadow-md transition flex flex-col justify-between gap-3"
-              >
-                <div className="w-10 h-10 rounded-xl bg-red-50 text-[#bd171c] group-hover:bg-[#bd171c] group-hover:text-white flex items-center justify-center transition">
-                  <Icon className="w-5 h-5" />
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+          {CATEGORY_CARDS.map((cat) => (
+            <Link
+              key={cat.name}
+              href={`/bids?category=${encodeURIComponent(cat.name)}`}
+              className="group bg-white hover:bg-slate-50/70 rounded-xl border border-slate-200 hover:border-[#bd171c] p-4 shadow-sm hover:shadow-md transition-all duration-200 flex items-center gap-4"
+            >
+
+              <div className="w-20 h-20 shrink-0 group-hover:scale-105 transition-transform">
+                <img
+                  src={cat.iconImg}
+                  alt={cat.name}
+                  className="w-full h-full object-contain"
+                />
+              </div>
+
+              <div className="min-w-0 flex-1">
+                <div className="text-sm font-extrabold text-[#232021] group-hover:text-[#bd171c] transition leading-snug">
+                  {cat.name}
                 </div>
-                <div>
-                  <div className="text-xs font-bold text-slate-900 group-hover:text-[#bd171c] transition leading-snug">
-                    {cat.name}
-                  </div>
-                  <div className="text-[11px] text-slate-500 mt-1 line-clamp-2">{cat.desc}</div>
+                <div className="text-[11px] text-slate-500 mt-1 line-clamp-2">{cat.desc}</div>
+                <div className="inline-flex items-center gap-1 text-[11px] font-bold text-[#bd171c] mt-2">
+                  View Tenders <ArrowRight className="w-3 h-3 group-hover:translate-x-0.5 transition-transform" />
                 </div>
-              </Link>
-            );
-          })}
+              </div>
+            </Link>
+          ))}
         </div>
       </section>
 
@@ -368,51 +455,93 @@ export default function HomePage() {
         <DynamicBidsAndProjects />
       </Suspense>
 
-      <section id="how-it-works" className="bg-white py-14 scroll-mt-20">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
-          <div className="lg:col-span-6">
-            <img
-              src="/images/nims-procurement-flow.svg"
-              alt="NeM Two-Envelope and Reverse Auction Workflow"
-              className="w-full h-auto rounded-2xl shadow-md border border-slate-200"
-            />
-          </div>
-          <div className="lg:col-span-6 space-y-5">
-            <h2 className="text-2xl sm:text-3xl font-extrabold text-[#232021]">
+      <section
+        id="how-it-works"
+        className="relative w-full overflow-hidden bg-[#0d2230] text-white py-14 sm:py-16 scroll-mt-20 border-y border-white/10"
+      >
+        <img
+          src="/images/nims-hero-ra.jpg"
+          alt="How NeM (NIMS e-Marketplace) Works"
+          className="absolute inset-0 w-full h-full object-cover object-center opacity-25"
+        />
+        <div className="absolute inset-0 bg-gradient-to-r from-[#0d2230]/95 via-[#0d2230]/85 to-[#0d2230]/95" />
+
+        <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 space-y-8">
+          <div className="text-center max-w-2xl mx-auto space-y-2">
+            <span className="inline-block px-3 py-1 rounded-full bg-white/10 border border-white/15 text-[#e5b64a] text-[11px] font-bold uppercase tracking-wider">
+              Transparent Digital Procurement
+            </span>
+            <h2 className="text-2xl sm:text-3xl font-extrabold text-white">
               How NeM (NIMS e-Marketplace) Works
             </h2>
-            <p className="text-slate-600 text-sm sm:text-base leading-relaxed">
-              GeM-inspired transparent procurement tailored for NIMS Hospital Jaipur:
+            <p className="text-sm text-slate-300">
+              GeM-inspired Two-Envelope tendering &amp; Reverse Auction workflow tailored for NIMS Hospital Jaipur
             </p>
-            <ul className="space-y-3 text-sm text-slate-700">
-              <li className="flex items-start gap-3">
-                <span className="w-6 h-6 rounded-full bg-[#bd171c] text-white text-xs font-bold flex items-center justify-center shrink-0 mt-0.5">
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+            <div className="bg-white/[0.08] backdrop-blur-md border border-white/15 rounded-2xl p-6 space-y-3 hover:border-[#e5b64a]/50 transition">
+              <div className="flex items-center justify-between">
+                <img
+                  src="/images/icon-procurement.png"
+                  alt="Vendor Registration"
+                  className="w-12 h-12 rounded-xl object-cover shadow-md border border-white/15"
+                />
+                <span className="w-8 h-8 rounded-full bg-[#bd171c] text-white text-xs font-extrabold flex items-center justify-center">
                   1
                 </span>
-                <div>
-                  <strong>Instant Vendor Onboarding:</strong> Register with PAN &amp; GSTIN. Even
-                  while KYC is <em>Pending Verification</em>, vendors can book bids on the website.
-                </div>
-              </li>
-              <li className="flex items-start gap-3">
-                <span className="w-6 h-6 rounded-full bg-[#232021] text-white text-xs font-bold flex items-center justify-center shrink-0 mt-0.5">
+              </div>
+              <h3 className="text-base font-bold text-white">Vendor Registration</h3>
+              <p className="text-xs text-slate-300 leading-relaxed">
+                Register with PAN, GSTIN &amp; IFSC bank details. Even while KYC is{' '}
+                <em className="text-[#e5b64a]">Pending Verification</em>, vendors can book bids directly.
+              </p>
+            </div>
+
+            <div className="bg-white/[0.08] backdrop-blur-md border border-white/15 rounded-2xl p-6 space-y-3 hover:border-[#e5b64a]/50 transition">
+              <div className="flex items-center justify-between">
+                <img
+                  src="/images/icon-bidding.png"
+                  alt="Two-Envelope Sealed Submission"
+                  className="w-12 h-12 rounded-xl object-cover shadow-md border border-white/15"
+                />
+                <span className="w-8 h-8 rounded-full bg-[#0d2230] border border-white/30 text-white text-xs font-extrabold flex items-center justify-center">
                   2
                 </span>
-                <div>
-                  <strong>Two-Envelope Sealed Submission:</strong> Technical compliance (Sq.Ft /
-                  Qty / BOQ) + Encrypted Financial Quote.
-                </div>
-              </li>
-              <li className="flex items-start gap-3">
-                <span className="w-6 h-6 rounded-full bg-emerald-600 text-white text-xs font-bold flex items-center justify-center shrink-0 mt-0.5">
+              </div>
+              <h3 className="text-base font-bold text-white">Two-Envelope Sealed Bid</h3>
+              <p className="text-xs text-slate-300 leading-relaxed">
+                Submit technical compliance, work photos &amp; BOQ documents alongside an encrypted
+                financial quote (Sq.Ft / Qty / Unit rates).
+              </p>
+            </div>
+
+            <div className="bg-white/[0.08] backdrop-blur-md border border-white/15 rounded-2xl p-6 space-y-3 hover:border-[#e5b64a]/50 transition">
+              <div className="flex items-center justify-between">
+                <img
+                  src="/images/icon-reverse-auction.png"
+                  alt="Evaluation, Reverse Auction & Work Order"
+                  className="w-12 h-12 rounded-xl object-cover shadow-md border border-white/15"
+                />
+                <span className="w-8 h-8 rounded-full bg-emerald-600 text-white text-xs font-extrabold flex items-center justify-center">
                   3
                 </span>
-                <div>
-                  <strong>Admin KYC Check, L1 / QCBS / RA &amp; Award:</strong> Admin verifies KYC,
-                  evaluates bids, decides final approved price, and awards the contract.
-                </div>
-              </li>
-            </ul>
+              </div>
+              <h3 className="text-base font-bold text-white">Evaluation, L1 / RA &amp; Work Order</h3>
+              <p className="text-xs text-slate-300 leading-relaxed">
+                Admin verifies KYC, shortlists top 3, conducts Reverse Auction or table discussion, and
+                issues the official Work Order PDF.
+              </p>
+            </div>
+          </div>
+
+          <div className="text-center pt-1">
+            <Link
+              href="/how-it-works"
+              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#bd171c] hover:bg-[#991115] text-white text-xs sm:text-sm font-bold transition shadow-md"
+            >
+              View Complete Step-by-Step Guide <ArrowRight className="w-4 h-4" />
+            </Link>
           </div>
         </div>
       </section>

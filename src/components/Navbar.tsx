@@ -4,13 +4,8 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import {
-  Building2,
   ChevronDown,
-  Gavel,
-  HelpCircle,
-  Home,
   LayoutDashboard,
-  Layers,
   LogOut,
   Menu,
   ShieldCheck,
@@ -33,7 +28,8 @@ export default function Navbar() {
   const [user, setUser] = useState<NavUser | null>(null);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
-  const [catOpen, setCatOpen] = useState(false);
+  const [bidsOpen, setBidsOpen] = useState(false);
+  const [searchQuery, setSearchQuery] = useState('');
 
   useEffect(() => {
     fetch('/api/auth/me')
@@ -50,11 +46,16 @@ export default function Navbar() {
     router.refresh();
   }
 
+  function handleSearch(e: React.FormEvent) {
+    e.preventDefault();
+    const q = searchQuery.trim();
+    router.push(q ? `/bids?q=${encodeURIComponent(q)}` : '/bids');
+  }
+
   if (
     pathname.startsWith('/admin') ||
     pathname.startsWith('/vendor') ||
-    pathname.startsWith('/login') ||
-    pathname === '/register' ||
+    pathname.startsWith('/login/admin') ||
     pathname.endsWith('/document') ||
     pathname.endsWith('/contract')
   ) {
@@ -62,139 +63,155 @@ export default function Navbar() {
   }
 
   return (
-    <header className="sticky top-0 z-50 bg-white border-b border-slate-200 shadow-sm">
+    <header className="sticky top-0 z-50 bg-[#0d2230] text-white shadow-lg border-b border-white/10">
       {/* Top NIMS Hospital Bar */}
-      <div className="bg-[#232021] text-white text-xs py-1.5 px-4">
+      <div className="bg-[#081721] text-white text-[11px] py-2 px-4 border-b border-white/10">
         <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-3">
             <span className="text-[#e5b64a] font-semibold">NIMS Hospital Jaipur</span>
-            <span className="text-slate-400 hidden sm:inline">|</span>
+            <span className="text-slate-500 hidden sm:inline">|</span>
             <span className="text-slate-300 hidden sm:inline">
               Jaipur-Delhi Highway (NH-11C) • 2,400+ Bed Super Speciality Hospital
             </span>
           </div>
           <div className="flex items-center gap-4">
-            <a
-              href="https://www.nimshospitals.in"
-              target="_blank"
-              rel="noreferrer"
-              className="text-slate-300 hover:text-[#e5b64a] transition"
-            >
-              Main Hospital Website ↗
-            </a>
-            <span className="text-slate-400 hidden sm:inline">|</span>
-            <span className="text-emerald-400 font-medium hidden sm:inline">
+            <span className="text-emerald-400 font-medium">
               24x7 Procurement Helpdesk
             </span>
           </div>
         </div>
       </div>
 
-      {/* Main Navigation */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
-        <Link href="/" className="flex items-center gap-3 shrink-0">
+      {/* GeM-style Main Dark Navigation */}
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 py-4 flex items-center justify-between gap-5">
+        {/* Left: Transparent White-Text NeM PORTAL Logo */}
+        <Link href="/" className="flex items-center shrink-0">
           <img
-            src="/nims-favicon.png"
-            alt="NIMS Hospital"
-            className="h-10 w-10 rounded-xl object-contain"
+            src="/images/nem-logo-dark.png"
+            alt="NeM Portal — NIMS E-Marketplace"
+            className="h-12 sm:h-14 w-auto object-contain"
           />
-          <div className="leading-none">
-            <div className="flex items-baseline tracking-tight">
-              <span className="text-[26px] font-black text-[#bd171c] leading-none">N</span>
-              <span className="text-[19px] font-bold text-[#232021] mx-[1px]">e</span>
-              <span className="text-[26px] font-black text-[#bd171c] leading-none">M</span>
-            </div>
-            <div className="text-[10px] font-bold text-slate-500 tracking-widest uppercase mt-0.5">
-              NIMS e-Marketplace
-            </div>
-          </div>
         </Link>
 
-        {/* Desktop Center Nav */}
-        <nav className="hidden lg:flex items-center gap-5 text-[13px] font-semibold text-slate-700">
+        {/* Center: GeM-style Navigation Tabs */}
+        <nav className="hidden lg:flex items-center gap-5 text-xs font-bold tracking-wide uppercase whitespace-nowrap">
           <Link
-            href="/"
-            className={`hover:text-[#bd171c] transition flex items-center gap-1.5 ${
-              pathname === '/' ? 'text-[#bd171c] font-bold' : ''
+            href="/bids?type=PRODUCT"
+            className={`pb-1 border-b-2 transition ${
+              pathname === '/'
+                ? 'border-[#f97316] text-white'
+                : 'border-transparent text-slate-300 hover:text-white'
             }`}
           >
-            <Home className="w-3.5 h-3.5" />
-            Home
+            Products
           </Link>
+          <Link
+            href="/categories"
+            className={`pb-1 border-b-2 transition ${
+              pathname === '/categories'
+                ? 'border-[#f97316] text-white'
+                : 'border-transparent text-slate-300 hover:text-white'
+            }`}
+          >
+            Categories
+          </Link>
+          <Link
+            href="/bids"
+            className={`pb-1 border-b-2 transition ${
+              pathname.startsWith('/bids')
+                ? 'border-[#f97316] text-white'
+                : 'border-transparent text-slate-300 hover:text-white'
+            }`}
+          >
+            Work Orders
+          </Link>
+          <Link
+            href="/projects"
+            className={`pb-1 border-b-2 transition ${
+              pathname === '/projects'
+                ? 'border-[#f97316] text-white'
+                : 'border-transparent text-slate-300 hover:text-white'
+            }`}
+          >
+            Projects
+          </Link>
+          <Link
+            href="/how-it-works"
+            className={`pb-1 border-b-2 transition ${
+              pathname === '/how-it-works'
+                ? 'border-[#f97316] text-white'
+                : 'border-transparent text-slate-300 hover:text-white'
+            }`}
+          >
+            How It Works
+          </Link>
+        </nav>
 
+        {/* Inline Search Bar */}
+        <form
+          onSubmit={handleSearch}
+          className="hidden xl:flex items-center flex-1 max-w-xs rounded-lg overflow-hidden bg-white shadow-sm"
+        >
+          <input
+            type="text"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder="Search tenders, work orders..."
+            className="min-w-0 flex-1 h-9 px-3 text-xs text-slate-900 placeholder:text-slate-400 focus:outline-none"
+          />
+          <button
+            type="submit"
+            className="h-9 px-3.5 bg-[#ea580c] hover:bg-[#bd171c] text-white text-xs font-bold transition cursor-pointer shrink-0"
+          >
+            Search
+          </button>
+        </form>
+
+        {/* Right: GeM-style Dropdowns & Auth */}
+        <div className="hidden lg:flex items-center gap-4 text-[13px] font-semibold shrink-0">
+          {/* Bids / Work Orders Dropdown */}
           <div
             className="relative"
-            onMouseEnter={() => setCatOpen(true)}
-            onMouseLeave={() => setCatOpen(false)}
+            onMouseEnter={() => setBidsOpen(true)}
+            onMouseLeave={() => setBidsOpen(false)}
           >
             <button
               type="button"
-              onClick={() => setCatOpen(!catOpen)}
-              className="flex items-center gap-1 hover:text-[#bd171c] transition cursor-pointer py-2"
+              onClick={() => setBidsOpen(!bidsOpen)}
+              className="flex items-center gap-1 text-white hover:text-[#e5b64a] transition py-2 cursor-pointer"
             >
-              <Layers className="w-3.5 h-3.5" />
-              Categories
-              <ChevronDown className="w-3.5 h-3.5 text-slate-400" />
+              Bids
+              <ChevronDown className="w-3.5 h-3.5 text-[#ef4444]" />
             </button>
-            {catOpen && (
-              <div className="absolute left-0 top-full pt-1 w-64 z-50">
-                <div className="bg-white rounded-2xl border border-slate-200 shadow-xl py-2 overflow-hidden">
-                  {[
-                    'Medical Equipment',
-                    'Civil & Building Construction',
-                    'MEP, HVAC & Electrical Works',
-                    'Pharmaceuticals & Lab',
-                    'Surgical Consumables',
-                    'IT & Infrastructure',
-                    'Hospital Services',
-                  ].map((cat) => (
-                    <Link
-                      key={cat}
-                      href={`/bids?category=${encodeURIComponent(cat)}`}
-                      onClick={() => setCatOpen(false)}
-                      className="block px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-red-50 hover:text-[#bd171c]"
-                    >
-                      {cat}
-                    </Link>
-                  ))}
+            {bidsOpen && (
+              <div className="absolute right-0 top-full pt-1 w-52 z-50">
+                <div className="bg-white rounded-xl border border-slate-200 shadow-2xl py-2 overflow-hidden">
+                  <Link
+                    href="/bids"
+                    onClick={() => setBidsOpen(false)}
+                    className="block px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-red-50 hover:text-[#bd171c]"
+                  >
+                    All Work Orders / Bids
+                  </Link>
+                  <Link
+                    href="/bids?status=ONGOING"
+                    onClick={() => setBidsOpen(false)}
+                    className="block px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-red-50 hover:text-[#bd171c]"
+                  >
+                    Ongoing Bids / RAs
+                  </Link>
+                  <Link
+                    href="/bids?status=AWARDED"
+                    onClick={() => setBidsOpen(false)}
+                    className="block px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-red-50 hover:text-[#bd171c]"
+                  >
+                    Assigned Contracts
+                  </Link>
                 </div>
               </div>
             )}
           </div>
 
-          <Link
-            href="/bids"
-            className={`hover:text-[#bd171c] transition flex items-center gap-1.5 ${
-              pathname === '/bids' ? 'text-[#bd171c] font-bold' : ''
-            }`}
-          >
-            <Gavel className="w-3.5 h-3.5" />
-            Work Orders
-          </Link>
-
-          <Link
-            href="/projects"
-            className={`hover:text-[#bd171c] transition flex items-center gap-1.5 ${
-              pathname === '/projects' ? 'text-[#bd171c] font-bold' : ''
-            }`}
-          >
-            <Building2 className="w-3.5 h-3.5 text-[#bd171c]" />
-            Completed Projects
-          </Link>
-
-          <Link
-            href="/how-it-works"
-            className={`hover:text-[#bd171c] transition flex items-center gap-1 ${
-              pathname === '/how-it-works' ? 'text-[#bd171c] font-bold' : ''
-            }`}
-          >
-            <HelpCircle className="w-3.5 h-3.5 text-slate-400" />
-            How It Works
-          </Link>
-        </nav>
-
-        {/* Auth Actions & Hover User Dropdown */}
-        <div className="hidden lg:flex items-center gap-3">
           {user ? (
             <div
               className="relative"
@@ -204,31 +221,31 @@ export default function Navbar() {
               <button
                 type="button"
                 onClick={() => setMenuOpen(!menuOpen)}
-                className="flex items-center gap-2.5 pl-2.5 pr-3 py-1.5 rounded-xl border border-slate-200 bg-slate-50 hover:bg-white hover:border-[#bd171c]/50 transition cursor-pointer"
+                className="flex items-center gap-2 pl-2 pr-3 py-1.5 rounded-xl border border-white/20 bg-white/10 hover:bg-white/15 transition cursor-pointer"
               >
-                <div className="w-8 h-8 rounded-lg bg-[#bd171c] text-white flex items-center justify-center shrink-0">
-                  <User className="w-4 h-4" />
+                <div className="w-7 h-7 rounded-lg bg-[#bd171c] text-white flex items-center justify-center shrink-0">
+                  <User className="w-3.5 h-3.5" />
                 </div>
                 <div className="text-left leading-tight">
-                  <div className="text-xs font-bold text-slate-900 max-w-[140px] truncate">
+                  <div className="text-xs font-bold text-white max-w-[120px] truncate">
                     {user.companyName || user.name}
                   </div>
                   <div className="text-[10px]">
                     {user.role === 'ADMIN' ? (
-                      <span className="text-[#bd171c] font-bold">Super Admin</span>
+                      <span className="text-[#e5b64a] font-bold">Super Admin</span>
                     ) : user.verificationStatus === 'VERIFIED' ? (
-                      <span className="text-emerald-600 font-bold">KYC Verified</span>
+                      <span className="text-emerald-400 font-bold">KYC Verified</span>
                     ) : (
-                      <span className="text-amber-600 font-bold">KYC Pending</span>
+                      <span className="text-amber-300 font-bold">KYC Pending</span>
                     )}
                   </div>
                 </div>
-                <ChevronDown className="w-4 h-4 text-slate-400" />
+                <ChevronDown className="w-3.5 h-3.5 text-[#ef4444]" />
               </button>
 
               {menuOpen && (
                 <div className="absolute right-0 top-full pt-1.5 w-60 z-50">
-                  <div className="bg-white rounded-2xl border border-slate-200 shadow-xl py-2 overflow-hidden">
+                  <div className="bg-white rounded-xl border border-slate-200 shadow-2xl py-2 overflow-hidden text-slate-800">
                     <div className="px-4 py-2 border-b border-slate-100">
                       <div className="text-xs font-bold text-slate-900 truncate">{user.name}</div>
                       <div className="text-[11px] text-slate-500 truncate">{user.email}</div>
@@ -274,16 +291,17 @@ export default function Navbar() {
           ) : (
             <>
               <Link
+                href="/register"
+                className="text-white hover:text-[#e5b64a] transition py-2"
+              >
+                Register
+              </Link>
+
+              <Link
                 href="/login"
-                className="px-4 py-2 rounded-lg text-sm font-semibold text-[#232021] border border-slate-300 hover:bg-slate-50 transition"
+                className="px-4 py-1.5 rounded-lg bg-[#bd171c] hover:bg-[#991115] text-white font-semibold transition shadow-sm"
               >
                 Login
-              </Link>
-              <Link
-                href="/register"
-                className="px-4 py-2 rounded-lg text-sm font-semibold text-white bg-[#bd171c] hover:bg-[#991115] transition shadow-sm"
-              >
-                Vendor Registration
               </Link>
             </>
           )}
@@ -291,7 +309,7 @@ export default function Navbar() {
 
         <button
           onClick={() => setMobileOpen(!mobileOpen)}
-          className="lg:hidden p-2 rounded-lg border border-slate-200 text-slate-700"
+          className="lg:hidden p-2 rounded-lg border border-white/20 text-white hover:bg-white/10"
           aria-label="Toggle Menu"
         >
           {mobileOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
@@ -300,7 +318,7 @@ export default function Navbar() {
 
       {/* Mobile Dropdown */}
       {mobileOpen && (
-        <div className="lg:hidden border-t border-slate-200 bg-white px-4 py-3 space-y-2 text-sm">
+        <div className="lg:hidden border-t border-white/10 bg-[#0b1c27] text-white px-4 py-3 space-y-2 text-sm">
           <Link href="/" onClick={() => setMobileOpen(false)} className="block py-1.5 font-medium">
             Home
           </Link>
@@ -318,7 +336,7 @@ export default function Navbar() {
               <Link
                 href="/vendor"
                 onClick={() => setMobileOpen(false)}
-                className="block py-1.5 font-semibold text-[#bd171c]"
+                className="block py-1.5 font-semibold text-[#e5b64a]"
               >
                 Vendor Dashboard
               </Link>
@@ -335,16 +353,16 @@ export default function Navbar() {
             <Link
               href="/admin"
               onClick={() => setMobileOpen(false)}
-              className="block py-1.5 font-semibold text-[#bd171c]"
+              className="block py-1.5 font-semibold text-[#e5b64a]"
             >
               Admin Console
             </Link>
           )}
-          <div className="pt-2 border-t border-slate-100 flex gap-2">
+          <div className="pt-2 border-t border-white/10 flex gap-2">
             {user ? (
               <button
                 onClick={handleLogout}
-                className="w-full py-2 rounded-lg border border-slate-300 text-slate-700 font-medium"
+                className="w-full py-2 rounded-lg border border-white/20 text-white font-medium"
               >
                 Logout ({user.name})
               </button>
@@ -353,7 +371,7 @@ export default function Navbar() {
                 <Link
                   href="/login"
                   onClick={() => setMobileOpen(false)}
-                  className="flex-1 text-center py-2 rounded-lg border border-slate-300 font-semibold"
+                  className="flex-1 text-center py-2 rounded-lg border border-white/20 font-semibold"
                 >
                   Login
                 </Link>

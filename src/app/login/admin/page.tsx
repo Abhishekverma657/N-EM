@@ -54,21 +54,14 @@ function AdminLoginForm() {
               <ArrowLeft className="w-3.5 h-3.5" /> Back to NeM Portal
             </Link>
 
-            <div className="flex items-center gap-2.5 pt-2">
+            <div className="pt-2 space-y-1.5">
               <img
-                src="/nims-favicon.png"
-                alt="NIMS Hospital"
-                className="w-10 h-10 rounded-xl object-contain bg-white p-1"
+                src="/images/nem-logo-dark.png"
+                alt="NeM Portal — NIMS E-Marketplace"
+                className="h-12 w-auto object-contain"
               />
-              <div>
-                <div className="flex items-baseline tracking-tight leading-none">
-                  <span className="text-2xl font-black text-[#bd171c]">N</span>
-                  <span className="text-lg font-bold text-white mx-[0.5px]">e</span>
-                  <span className="text-2xl font-black text-[#bd171c]">M</span>
-                </div>
-                <div className="text-[10px] text-[#e5b64a] font-semibold tracking-wider uppercase mt-0.5">
-                  Admin Procurement Console
-                </div>
+              <div className="text-[10px] text-[#e5b64a] font-semibold tracking-wider uppercase">
+                Admin Procurement Console
               </div>
             </div>
 

@@ -92,18 +92,10 @@ export default function BidDocumentPage() {
         <div className="flex flex-wrap items-start justify-between gap-4 pb-4 border-b-2 border-slate-800">
           <div className="flex items-center gap-3">
             <img
-              src="/nims-favicon.png"
-              alt="NIMS Hospital"
-              className="w-12 h-12 object-contain"
+              src="/images/nem-logo.png"
+              alt="NeM Portal — NIMS E-Marketplace"
+              className="h-12 w-auto object-contain"
             />
-            <div>
-              <div className="text-2xl font-extrabold tracking-tight text-[#232021]">
-                N<span className="text-[#bd171c]">eM</span>
-              </div>
-              <div className="text-[11px] font-bold text-slate-600 uppercase tracking-wider">
-                NIMS e-Marketplace • Jaipur
-              </div>
-            </div>
           </div>
           <div className="text-right text-xs space-y-1">
             <div>

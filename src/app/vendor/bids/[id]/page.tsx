@@ -39,6 +39,7 @@ interface BidDetail {
   items: { name: string; unit: string; quantity: number; specs: string }[];
   consignees: { location: string; address: string; quantity: number; deliveryDays: number }[];
   requiredDocs: string[];
+  tenderImages?: string[];
   evaluationMethod?: string;
   bidValidityDays?: number;
   warrantyMonths?: number;
@@ -348,6 +349,32 @@ export default function VendorBidDetailPage() {
           </div>
         )}
       </div>
+
+      {/* Tender Photos Gallery (Bottom) */}
+      {bid.tenderImages && bid.tenderImages.length > 0 && (
+        <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-4">
+          <h2 className="text-sm sm:text-base font-bold text-[#232021]">
+            Tender Photos
+          </h2>
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
+            {bid.tenderImages.map((imgUrl, idx) => (
+              <a
+                key={idx}
+                href={imgUrl}
+                target="_blank"
+                rel="noreferrer"
+                className="group block rounded-xl overflow-hidden border border-slate-200 bg-slate-50 aspect-[4/3] hover:border-[#bd171c] hover:shadow-md transition"
+              >
+                <img
+                  src={imgUrl}
+                  alt={`Tender Photo ${idx + 1}`}
+                  className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-200"
+                />
+              </a>
+            ))}
+          </div>
+        </div>
+      )}
     </div>
   );
 }

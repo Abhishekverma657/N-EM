@@ -102,15 +102,11 @@ export default function ContractDocumentPage() {
         {/* Header */}
         <div className="flex items-start justify-between border-b-2 border-[#232021] pb-4 gap-4">
           <div className="flex items-center gap-3">
-            <img src="/nims-favicon.png" alt="NIMS Hospital" className="w-12 h-12 object-contain" />
-            <div>
-              <div className="text-lg font-extrabold text-[#232021] tracking-tight">
-                N<span className="text-[#bd171c]">eM</span> — NIMS e-Marketplace
-              </div>
-              <div className="text-xs font-semibold text-slate-600">
-                NIMS Super Speciality Hospital, Jaipur (NH-11C)
-              </div>
-            </div>
+            <img
+              src="/images/nem-logo.png"
+              alt="NeM Portal — NIMS E-Marketplace"
+              className="h-12 w-auto object-contain"
+            />
           </div>
           <div className="text-right">
             <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-extrabold">

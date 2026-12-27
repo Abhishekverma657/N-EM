@@ -419,6 +419,7 @@ export async function PATCH(req: NextRequest, context: { params: Promise<{ id: s
         'requiredDocs',
         'customFields',
         'tenderDocumentUrl',
+        'tenderImages',
         'termsAndConditions',
         'status',
       ] as const;
@@ -427,6 +428,10 @@ export async function PATCH(req: NextRequest, context: { params: Promise<{ id: s
         if (body[f] !== undefined) {
           (bid as unknown as Record<string, unknown>)[f] = body[f];
         }
+      }
+      if (Array.isArray(body.tenderImages)) {
+        bid.tenderImages = body.tenderImages;
+        bid.markModified('tenderImages');
       }
       if (body.endDate) bid.endDate = new Date(body.endDate);
       await bid.save();

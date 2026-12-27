@@ -130,33 +130,40 @@ export default function CompletedProjectsPage() {
 
   return (
     <div className="bg-[#f4f6f9] min-h-screen">
-      {/* Hero Banner */}
-      <section className="bg-[#232021] text-white border-b-4 border-[#bd171c]">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 py-12 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+      {/* Visual Hero Banner with NIMS Infrastructure Photo */}
+      <section className="relative -mt-px overflow-hidden bg-[#0d2230] text-white border-b-4 border-[#bd171c]">
+        <img
+          src="/images/nims-hero-infra.jpg"
+          alt="NIMS Hospital Infrastructure"
+          className="absolute inset-0 w-full h-full object-cover object-center opacity-50"
+        />
+        <div className="absolute inset-0 bg-gradient-to-r from-[#0d2230]/95 via-[#0d2230]/80 to-[#0d2230]/55" />
+
+        <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 py-12 sm:py-14 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
           <div className="lg:col-span-8 space-y-3">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 text-[#e5b64a] text-xs font-bold">
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/15 backdrop-blur-xs text-[#e5b64a] text-xs font-bold border border-white/15">
               <Sparkles className="w-3.5 h-3.5" />
               NeM • Completed Orders &amp; Delivered Projects
             </div>
             <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight leading-tight">
               Completed Hospital Projects &amp; Assigned Work Orders
             </h1>
-            <p className="text-sm text-slate-300 max-w-2xl leading-relaxed">
+            <p className="text-sm text-slate-200 max-w-2xl leading-relaxed">
               Verified record of infrastructure, medical equipment, HVAC/MEP, and hospital service
               work orders successfully delivered at NIMS Super Speciality Hospital, Jaipur.
             </p>
           </div>
 
           <div className="lg:col-span-4 grid grid-cols-2 gap-3">
-            <div className="rounded-2xl bg-white/10 border border-white/15 p-4 backdrop-blur-xs">
-              <div className="text-[11px] text-slate-300 flex items-center gap-1.5">
+            <div className="rounded-xl bg-white/10 border border-white/20 p-4 backdrop-blur-md">
+              <div className="text-[11px] text-slate-200 flex items-center gap-1.5">
                 <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" />
                 Total Completed
               </div>
               <div className="text-2xl font-extrabold text-white mt-1">{projects.length}</div>
             </div>
-            <div className="rounded-2xl bg-white/10 border border-white/15 p-4 backdrop-blur-xs">
-              <div className="text-[11px] text-slate-300 flex items-center gap-1.5">
+            <div className="rounded-xl bg-white/10 border border-white/20 p-4 backdrop-blur-md">
+              <div className="text-[11px] text-slate-200 flex items-center gap-1.5">
                 <IndianRupee className="w-3.5 h-3.5 text-[#e5b64a]" />
                 Delivered Value
               </div>
@@ -222,18 +229,18 @@ export default function CompletedProjectsPage() {
             </button>
           </div>
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
             {filtered.map((proj) => (
               <div
                 key={proj.id}
-                className="bg-white rounded-2xl border border-slate-200 shadow-sm hover:shadow-md hover:border-[#bd171c]/40 transition flex flex-col justify-between overflow-hidden"
+                className="bg-white rounded-xl border border-slate-200 hover:border-slate-300 shadow-sm hover:shadow-md transition flex flex-col justify-between overflow-hidden"
               >
-                <div className="p-6 space-y-4">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-[11px] font-bold px-2.5 py-1 rounded-full bg-red-50 text-[#bd171c]">
+                <div className="p-5 space-y-3.5">
+                  <div className="flex items-center justify-between gap-2 text-[11px]">
+                    <span className="font-semibold text-slate-600 truncate">
                       {proj.category}
                     </span>
-                    <span className="inline-flex items-center gap-1 text-[11px] font-bold px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700">
+                    <span className="inline-flex items-center gap-1 font-semibold px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 shrink-0">
                       <CheckCircle2 className="w-3 h-3" />
                       Completed
                     </span>
@@ -241,28 +248,28 @@ export default function CompletedProjectsPage() {
 
                   <div>
                     {proj.bidNumber && (
-                      <div className="text-[11px] font-extrabold text-slate-400 mb-1">
+                      <div className="text-[11px] font-bold text-[#bd171c] mb-1">
                         {proj.bidNumber}
                       </div>
                     )}
-                    <h2 className="text-base font-extrabold text-[#232021] leading-snug">
+                    <h2 className="text-base font-bold text-slate-900 leading-snug line-clamp-2">
                       {proj.title}
                     </h2>
                   </div>
 
-                  <div className="space-y-2 pt-2 border-t border-slate-100 text-xs text-slate-600">
+                  <div className="space-y-1.5 pt-2.5 border-t border-slate-100 text-xs text-slate-600">
                     <div className="flex items-center gap-2">
                       <Building2 className="w-3.5 h-3.5 text-slate-400 shrink-0" />
                       <span className="truncate">{proj.department}</span>
                     </div>
                     <div className="flex items-center gap-2">
-                      <Award className="w-3.5 h-3.5 text-[#bd171c] shrink-0" />
+                      <Award className="w-3.5 h-3.5 text-slate-400 shrink-0" />
                       <span className="font-semibold text-slate-800 truncate">
                         {proj.vendorName}
                       </span>
                     </div>
                     <div className="flex items-center gap-2">
-                      <CalendarCheck className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                      <CalendarCheck className="w-3.5 h-3.5 text-slate-400 shrink-0" />
                       <span>
                         Completed: {new Date(proj.completedDate).toLocaleDateString('en-IN')}
                       </span>
@@ -270,12 +277,12 @@ export default function CompletedProjectsPage() {
                   </div>
                 </div>
 
-                <div className="px-6 py-4 bg-slate-50 border-t border-slate-100 flex items-center justify-between gap-3">
+                <div className="px-5 py-3 bg-slate-50/70 border-t border-slate-100 flex items-center justify-between gap-3">
                   <div>
                     <div className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
                       Order Value
                     </div>
-                    <div className="text-base font-extrabold text-[#bd171c]">
+                    <div className="text-sm font-extrabold text-slate-900">
                       ₹{proj.value.toLocaleString('en-IN')}
                     </div>
                   </div>
@@ -286,20 +293,20 @@ export default function CompletedProjectsPage() {
                         href={`/bids/${proj.bidId}/contract`}
                         target="_blank"
                         rel="noreferrer"
-                        className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-slate-300 bg-white text-[11px] font-semibold text-slate-700 hover:border-[#bd171c] hover:text-[#bd171c]"
+                        className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-[11px] font-semibold text-slate-600 hover:border-[#bd171c] hover:text-[#bd171c] transition"
                       >
                         <FileText className="w-3 h-3" />
                         PO PDF
                       </a>
                       <Link
                         href={`/bids/${proj.bidId}`}
-                        className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-[#232021] hover:bg-[#bd171c] text-white text-[11px] font-bold transition"
+                        className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-[#0d2230] hover:bg-[#bd171c] text-white text-[11px] font-semibold transition"
                       >
                         Details <ArrowRight className="w-3 h-3" />
                       </Link>
                     </div>
                   ) : (
-                    <span className="text-[11px] font-semibold text-emerald-700 bg-emerald-100/70 px-2.5 py-1 rounded-lg">
+                    <span className="text-[11px] font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-1 rounded-lg">
                       Delivered ✓
                     </span>
                   )}

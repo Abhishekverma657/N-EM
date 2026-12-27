@@ -9,7 +9,7 @@ export const DEFAULT_SLIDES = [
     title: 'Transparent Digital Bidding & Reverse Auction Portal',
     subtitle:
       'Procure medical equipment, civil building construction, MEP/HVAC, pharma & hospital services for NIMS 2,400+ Bed Super Speciality Hospital.',
-    imageUrl: '/images/nims-hero-ra.jpg',
+    imageUrl: '/images/nims-hero-banner.jpg',
     ctaLabel: 'Browse Live Tenders',
     ctaHref: '/bids?status=ONGOING',
   },

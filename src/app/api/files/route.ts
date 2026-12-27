@@ -25,6 +25,8 @@ export async function GET(req: NextRequest) {
         $or: [
           { tenderDocumentUrl: `/api/files?key=${encoded}` },
           { tenderDocumentUrl: `/api/files?key=${key}` },
+          { tenderImages: `/api/files?key=${encoded}` },
+          { tenderImages: `/api/files?key=${key}` },
         ],
       });
       isPublicTenderDoc = Boolean(exists);

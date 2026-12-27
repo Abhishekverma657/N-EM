@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" fill="none">
+  <defs>
+    <linearGradient id="bg2" x1="0" y1="0" x2="120" y2="120" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="100%" stop-color="#f1f5f9"/>
+    </linearGradient>
+    <linearGradient id="crimson2" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#dc2626"/>
+      <stop offset="100%" stop-color="#991115"/>
+    </linearGradient>
+    <linearGradient id="charcoal2" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#3f3b3c"/>
+      <stop offset="100%" stop-color="#181617"/>
+    </linearGradient>
+  </defs>
+  <!-- Syringe Group rotated -->
+  <g transform="rotate(-45 60 60)">
+    <!-- Needle -->
+    <rect x="58.5" y="14" width="3" height="20" rx="1.5" fill="#64748b"/>
+    <rect x="54" y="32" width="12" height="5" rx="2" fill="url(#charcoal2)"/>
+    <!-- Barrel -->
+    <rect x="49" y="37" width="22" height="42" rx="4" fill="#e2e8f0" stroke="#334155" stroke-width="2.5"/>
+    <!-- Crimson Liquid -->
+    <rect x="51.5" y="51" width="17" height="25.5" rx="2" fill="url(#crimson2)"/>
+    <!-- Scale lines -->
+    <line x1="53" y1="45" x2="60" y2="45" stroke="#475569" stroke-width="2" stroke-linecap="round"/>
+    <line x1="53" y1="53" x2="60" y2="53" stroke="#ffffff" stroke-width="2" stroke-linecap="round"/>
+    <line x1="53" y1="61" x2="60" y2="61" stroke="#ffffff" stroke-width="2" stroke-linecap="round"/>
+    <!-- Plunger -->
+    <rect x="45" y="79" width="30" height="5" rx="2.5" fill="url(#charcoal2)"/>
+    <rect x="56.5" y="84" width="7" height="13" rx="2" fill="#94a3b8"/>
+    <rect x="50" y="95" width="20" height="5" rx="2.5" fill="url(#crimson2)"/>
+  </g>
+  <!-- Gold Sterile Seal -->
+  <circle cx="86" cy="82" r="10" fill="#e5b64a"/>
+  <path d="M82 82 L85 85 L91 79" stroke="#232021" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

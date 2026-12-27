@@ -43,6 +43,7 @@ interface BidDetail {
   consignees: { location: string; address: string; quantity: number; deliveryDays: number }[];
   requiredDocs: string[];
   tenderDocumentUrl?: string;
+  tenderImages?: string[];
   evaluationMethod?: string;
   minTurnoverLakhs?: number;
   minExperienceYears?: number;
@@ -141,8 +142,8 @@ export default function BidDetailPage() {
   const currentStageIdx = stageOrder.indexOf(bid.status);
 
   return (
-    <div className="bg-[#f4f6f9] min-h-screen py-6 sm:py-8">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 space-y-6">
+    <div className="bg-[#f4f6f9] min-h-screen py-5 sm:py-7">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 space-y-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <Link
             href="/bids"
@@ -150,76 +151,67 @@ export default function BidDetailPage() {
           >
             <ArrowLeft className="w-4 h-4" /> Back to Bid Listing
           </Link>
-          <span className="text-xs text-slate-500">
-            NeM • NIMS Hospital Jaipur Procurement
-          </span>
         </div>
 
-        {/* 2-Column Responsive GeM-Style Layout */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-          {/* Left Main Content (8 cols) */}
-          <div className="lg:col-span-8 space-y-6">
-            {/* Hero Summary Card */}
-            <div className="bg-white rounded-2xl border border-slate-200 border-t-4 border-t-[#bd171c] p-5 sm:p-6 shadow-sm space-y-5">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="px-3 py-1 rounded-lg bg-red-50 text-[#bd171c] text-xs font-extrabold">
-                    {bid.bidNumber}
-                  </span>
-                  <span className="px-3 py-1 rounded-lg bg-slate-100 text-slate-700 text-xs font-semibold">
-                    {bid.bidType}
-                  </span>
-                  {bid.evaluationMethod && (
-                    <span className="px-3 py-1 rounded-lg bg-blue-50 text-blue-800 text-xs font-semibold">
-                      {bid.evaluationMethod}
-                    </span>
-                  )}
-                </div>
-                <BidStatusBadge status={bid.status} />
-              </div>
+        {/* Full-Width Top Header Card */}
+        <div className="bg-white rounded-xl border border-slate-200 p-5 shadow-sm space-y-2.5">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="px-2.5 py-1 rounded-md bg-red-50 text-[#bd171c] text-xs font-extrabold">
+              {bid.bidNumber}
+            </span>
+            <span className="px-2.5 py-1 rounded-md bg-slate-100 text-slate-700 text-xs font-semibold">
+              {bid.bidType}
+            </span>
+            {bid.evaluationMethod && (
+              <span className="px-2.5 py-1 rounded-md bg-blue-50 text-blue-800 text-xs font-semibold">
+                {bid.evaluationMethod}
+              </span>
+            )}
+            <BidStatusBadge status={bid.status} />
+          </div>
+          <h1 className="text-xl sm:text-2xl font-extrabold text-[#1e293b] leading-snug">
+            {bid.title}
+          </h1>
+        </div>
 
-              <h1 className="text-xl sm:text-2xl font-extrabold text-[#232021] leading-snug">
-                {bid.title}
-              </h1>
+        {/* Top 2-Column Row: Tender Overview (Left 8) + Eligibility & Progress (Right 4) */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+          {/* Left: Tender Overview (8 cols) */}
+          <div className="lg:col-span-8">
+            <div className="bg-white rounded-xl border border-slate-200 p-5 shadow-sm space-y-4">
+              <h2 className="text-base sm:text-lg font-bold text-[#232021]">
+                Tender Overview
+              </h2>
 
-              {/* Key Tender Metrics Grid */}
-              <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 text-xs bg-slate-50 p-4 rounded-xl border border-slate-100">
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-4 text-sm">
                 <div>
-                  <div className="text-slate-400 flex items-center gap-1">
-                    <Building2 className="w-3.5 h-3.5" /> Department
-                  </div>
+                  <div className="text-xs text-slate-400">Department</div>
                   <div className="font-bold text-slate-900 mt-0.5">{bid.department}</div>
                 </div>
                 <div>
-                  <div className="text-slate-400">Category</div>
+                  <div className="text-xs text-slate-400">Category</div>
                   <div className="font-bold text-slate-900 mt-0.5">{bid.category}</div>
                 </div>
                 <div>
-                  <div className="text-slate-400 flex items-center gap-1">
-                    <IndianRupee className="w-3.5 h-3.5" /> Estimated Value
-                  </div>
+                  <div className="text-xs text-slate-400">Estimated Value</div>
                   <div className="font-bold text-slate-900 mt-0.5">
                     ₹{Number(bid.estimatedValue || 0).toLocaleString('en-IN')}
                   </div>
                 </div>
                 <div>
-                  <div className="text-slate-400">EMD Amount</div>
+                  <div className="text-xs text-slate-400">EMD Amount</div>
                   <div className="font-bold text-slate-900 mt-0.5">
                     ₹{Number(bid.emdAmount || 0).toLocaleString('en-IN')}
                   </div>
                 </div>
                 <div>
-                  <div className="text-slate-400 flex items-center gap-1">
-                    <Calendar className="w-3.5 h-3.5" /> Start Date
-                  </div>
-                  <div className="font-bold text-emerald-700 mt-0.5">
+                  <div className="text-xs text-slate-400">Start Date</div>
+                  <div className="font-bold text-slate-900 mt-0.5">
                     {new Date(bid.startDate).toLocaleDateString('en-IN')}
                   </div>
                 </div>
                 <div>
-                  <div className="text-slate-400 flex items-center gap-1">
-                    <Clock className="w-3.5 h-3.5" /> End Date &amp; Time
-                  </div>
+                  <div className="text-xs text-slate-400">End Date &amp; Time</div>
                   <div className="font-bold text-[#bd171c] mt-0.5">
                     {new Date(bid.endDate).toLocaleString('en-IN')}
                   </div>
@@ -229,7 +221,7 @@ export default function BidDetailPage() {
               {user?.role === 'VENDOR' &&
                 user.verificationStatus === 'PENDING_VERIFICATION' &&
                 bid.status === 'LIVE' && (
-                  <div className="p-3.5 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-900 flex items-center gap-2.5">
+                  <div className="p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-900 flex items-center gap-2.5">
                     <ShieldAlert className="w-4 h-4 shrink-0 text-amber-600" />
                     <span>
                       Your Vendor KYC is <strong>Pending Verification</strong>, but NIMS allows{' '}
@@ -240,7 +232,7 @@ export default function BidDetailPage() {
                 )}
 
               {mySubmission && (
-                <div className="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-900 flex flex-wrap items-center justify-between gap-2">
+                <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-900 flex flex-wrap items-center justify-between gap-2">
                   <span>
                     <strong>Your Bid Status:</strong> {mySubmission.status}
                   </span>
@@ -252,8 +244,8 @@ export default function BidDetailPage() {
               )}
 
               {bid.status === 'AWARDED' && bid.awardedVendorName && (
-                <div className="p-4 rounded-xl bg-teal-50 border border-teal-200 text-xs sm:text-sm text-teal-900 flex items-center gap-2.5">
-                  <Award className="w-5 h-5 text-teal-700 shrink-0" />
+                <div className="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-900 flex items-center gap-2.5">
+                  <Award className="w-4 h-4 text-emerald-700 shrink-0" />
                   <div>
                     <strong>Contract Awarded To:</strong> {bid.awardedVendorName} at{' '}
                     <strong>₹{Number(bid.awardedAmount || 0).toLocaleString('en-IN')}</strong>
@@ -262,17 +254,129 @@ export default function BidDetailPage() {
               )}
 
               {bid.status === 'CANCELLED' && bid.cancellationReason && (
-                <div className="p-4 rounded-xl bg-red-50 border border-red-200 text-xs sm:text-sm text-red-900">
+                <div className="p-3.5 rounded-xl bg-red-50 border border-red-200 text-xs text-red-900">
                   <strong>Cancellation Reason:</strong> {bid.cancellationReason}
                 </div>
               )}
             </div>
 
-            {/* Items & Specifications */}
-            <div className="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-sm">
-              <h2 className="text-base sm:text-lg font-bold text-[#232021] mb-4">
-                Items &amp; Technical Specifications
+            {/* Tender Progress (Horizontal Compact Card under Overview so left & right heights match!) */}
+            <div className="bg-white rounded-xl border border-slate-200 p-5 shadow-sm mt-5 space-y-3">
+              <h2 className="text-base sm:text-lg font-bold text-[#232021]">
+                Tender Progress
               </h2>
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                {LIFECYCLE_STAGES.map((st, idx) => {
+                  const done = currentStageIdx >= idx && bid.status !== 'CANCELLED';
+                  return (
+                    <div
+                      key={st.key}
+                      className={`flex items-center gap-2 px-3 py-2.5 rounded-lg border text-xs sm:text-sm ${
+                        done
+                          ? 'bg-emerald-50/70 border-emerald-200 text-slate-900 font-bold'
+                          : 'bg-slate-50 border-slate-100 text-slate-400'
+                      }`}
+                    >
+                      <CheckCircle2
+                        className={`w-4 h-4 shrink-0 ${
+                          done ? 'text-emerald-600' : 'text-slate-300'
+                        }`}
+                      />
+                      <span className="leading-tight">{st.label}</span>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+
+          {/* Right: Eligibility & Bid Rules + Actions (4 cols) */}
+          <aside className="lg:col-span-4">
+            <div className="bg-white rounded-xl border border-slate-200 p-5 shadow-sm space-y-4">
+              <h2 className="text-base sm:text-lg font-bold text-[#232021]">
+                Eligibility &amp; Bid Rules
+              </h2>
+
+              <div className="space-y-2 text-sm">
+                <div className="flex justify-between py-1.5 border-b border-slate-100">
+                  <span className="text-slate-500">Total Bids Received</span>
+                  <span className="font-bold text-slate-900">{submissionsCount}</span>
+                </div>
+                <div className="flex justify-between py-1.5 border-b border-slate-100">
+                  <span className="text-slate-500">Min Turnover</span>
+                  <span className="font-bold text-slate-900">
+                    {bid.minTurnoverLakhs ? `₹${bid.minTurnoverLakhs} Lakhs` : 'No Minimum'}
+                  </span>
+                </div>
+                <div className="flex justify-between py-1.5 border-b border-slate-100">
+                  <span className="text-slate-500">Past Experience</span>
+                  <span className="font-bold text-slate-900">
+                    {bid.minExperienceYears ? `${bid.minExperienceYears} Year(s)` : 'Not Required'}
+                  </span>
+                </div>
+                <div className="flex justify-between py-1.5 border-b border-slate-100">
+                  <span className="text-slate-500">MSE Relaxation</span>
+                  <span className="font-bold text-slate-900">
+                    {bid.allowMsmeExemption !== false ? 'Allowed' : 'No'}
+                  </span>
+                </div>
+                <div className="flex justify-between py-1.5 border-b border-slate-100">
+                  <span className="text-slate-500">Bid Validity</span>
+                  <span className="font-bold text-slate-900">{bid.bidValidityDays || 90} Days</span>
+                </div>
+                <div className="flex justify-between py-1.5">
+                  <span className="text-slate-500">Warranty / DLP</span>
+                  <span className="font-bold text-slate-900">{bid.warrantyMonths || 12} Months</span>
+                </div>
+              </div>
+
+              <div className="space-y-2.5 pt-1">
+                {bid.status === 'LIVE' && (!user || user.role === 'VENDOR') && (
+                  <Link
+                    href={user ? `/bids/${bid._id}/submit` : `/login?redirect=/bids/${bid._id}/submit`}
+                    className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-[#9e221b] hover:bg-[#bd171c] text-white text-xs sm:text-sm font-bold transition shadow-sm"
+                  >
+                    <Gavel className="w-4 h-4" />
+                    {mySubmission ? 'Update Booked Bid' : 'Book / Submit Bid'}
+                  </Link>
+                )}
+
+                {bid.status === 'RA_LIVE' && user?.role === 'VENDOR' && (
+                  <Link
+                    href={`/vendor/ra/${bid._id}`}
+                    className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-[#232021] text-xs sm:text-sm font-bold transition"
+                  >
+                    <Timer className="w-4 h-4" />
+                    Enter Live Reverse Auction
+                  </Link>
+                )}
+
+                {user?.role === 'ADMIN' && (
+                  <Link
+                    href={`/admin/bids/${bid._id}`}
+                    className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-[#0d2230] hover:bg-[#bd171c] text-white text-xs sm:text-sm font-bold transition"
+                  >
+                    Manage / Evaluate in Admin
+                  </Link>
+                )}
+
+                <Link
+                  href={`/bids/${bid._id}/document`}
+                  className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-[#0d2230] hover:bg-[#1a3346] text-white text-xs font-bold transition shadow-sm"
+                >
+                  <FileText className="w-3.5 h-3.5" />
+                  Download Bid Document (PDF)
+                </Link>
+              </div>
+            </div>
+          </aside>
+        </div>
+
+        {/* Full-Width Items & Specifications */}
+        <div className="bg-white rounded-xl border border-slate-200 p-5 sm:p-6 shadow-sm">
+          <h2 className="text-base sm:text-lg font-bold text-[#232021] mb-4">
+            Items &amp; Technical Specifications
+          </h2>
               <div className="space-y-4">
                 {bid.items.map((item, idx) => (
                   <div
@@ -280,21 +384,21 @@ export default function BidDetailPage() {
                     className="rounded-xl border border-slate-200 bg-slate-50/70 overflow-hidden"
                   >
                     <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 bg-slate-100/80 border-b border-slate-200">
-                      <div className="font-bold text-sm text-slate-900">
+                      <div className="font-bold text-sm sm:text-base text-slate-900">
                         {idx + 1}. {item.name}
                       </div>
-                      <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white border border-slate-200 text-xs font-bold text-[#bd171c]">
+                      <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white border border-slate-200 text-xs sm:text-sm font-bold text-[#bd171c]">
                         Qty: {item.quantity} {item.unit}
                       </span>
                     </div>
-                    <div className="p-4 bg-white">
-                      <div className="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-2">
+                    <div className="p-4 sm:p-5 bg-white">
+                      <div className="text-xs font-bold uppercase tracking-wider text-slate-400 mb-2.5">
                         Technical Specifications
                       </div>
                       <PointList
                         text={item.specs}
                         columns={2}
-                        className="text-xs text-slate-600"
+                        className="text-sm text-slate-700"
                       />
                     </div>
                   </div>
@@ -332,10 +436,9 @@ export default function BidDetailPage() {
             </div>
 
             {/* Required Documents */}
-            <div className="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-sm space-y-4">
+            <div className="bg-white rounded-xl border border-slate-200 p-5 sm:p-6 shadow-sm space-y-3.5">
               <div className="flex flex-wrap items-center justify-between gap-3">
-                <h2 className="text-base font-bold text-[#232021] flex items-center gap-2">
-                  <FileCheck className="w-4 h-4 text-[#bd171c]" />
+                <h2 className="text-base sm:text-lg font-bold text-[#232021]">
                   Required Documents
                 </h2>
                 {bid.tenderDocumentUrl && (
@@ -343,49 +446,29 @@ export default function BidDetailPage() {
                     href={bid.tenderDocumentUrl}
                     target="_blank"
                     rel="noreferrer"
-                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#232021] text-white text-xs font-bold hover:bg-[#bd171c] transition"
+                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#0d2230] text-white text-xs sm:text-sm font-bold hover:bg-[#bd171c] transition"
                   >
                     Download Attached BOQ / Drawing ↗
                   </a>
                 )}
               </div>
-              <ul className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 text-xs text-slate-700">
+              <ul className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 text-sm text-slate-700">
                 {bid.requiredDocs.map((doc, idx) => (
                   <li
                     key={idx}
-                    className="flex items-start gap-2 px-3 py-2.5 rounded-xl bg-slate-50 border border-slate-100"
+                    className="flex items-center gap-2 px-3 py-2 rounded-lg bg-slate-50 border border-slate-100"
                   >
-                    <span className="w-1.5 h-1.5 rounded-full bg-[#bd171c] mt-1.5 shrink-0" />
+                    <CheckCircle2 className="w-3.5 h-3.5 text-slate-500 shrink-0" />
                     <span>{doc}</span>
                   </li>
                 ))}
               </ul>
             </div>
 
-            {/* Payment & General Terms */}
-            <div className="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-sm space-y-3">
-              <h2 className="text-base font-bold text-[#232021]">
-                Payment &amp; General Terms
-              </h2>
-              {bid.paymentTerms && (
-                <div className="text-xs text-slate-700 bg-slate-50 p-3.5 rounded-xl border border-slate-100">
-                  <strong className="text-slate-900">Payment Terms:</strong> {bid.paymentTerms}
-                </div>
-              )}
-              <div className="bg-slate-50 p-4 rounded-xl border border-slate-100 space-y-2">
-                <div className="text-xs font-bold text-slate-900">Terms &amp; Conditions:</div>
-                <PointList
-                  text={bid.termsAndConditions}
-                  columns={2}
-                  className="text-xs text-slate-600"
-                />
-              </div>
-            </div>
-
-            {/* Corrigendums */}
+            {/* Full-Width Corrigendums */}
             {bid.corrigendums?.length > 0 && (
-              <div className="bg-white rounded-2xl border border-amber-200 p-5 sm:p-6 shadow-sm">
-                <h2 className="text-base font-bold text-amber-900 mb-3">
+              <div className="bg-white rounded-xl border border-amber-200 p-5 sm:p-6 shadow-sm">
+                <h2 className="text-sm sm:text-base font-bold text-amber-900 mb-3">
                   Corrigendums / Amendments
                 </h2>
                 <div className="space-y-2.5">
@@ -399,171 +482,103 @@ export default function BidDetailPage() {
               </div>
             )}
 
-            {/* Pre-Bid Queries */}
-            <div className="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-sm space-y-4">
-              <h2 className="text-base font-bold text-[#232021] flex items-center gap-2">
-                <MessageSquare className="w-4 h-4 text-[#bd171c]" />
-                Pre-Bid Representations &amp; Clarifications
-              </h2>
-              {bid.queries?.length === 0 ? (
-                <p className="text-xs text-slate-500">No pre-bid queries submitted yet.</p>
-              ) : (
-                <div className="space-y-3">
-                  {bid.queries.map((q) => (
-                    <div
-                      key={q._id}
-                      className="p-3 rounded-xl bg-slate-50 border border-slate-100 text-xs space-y-1.5"
-                    >
-                      <div className="font-semibold text-slate-900">
-                        {q.vendorName}:{' '}
-                        <span className="font-normal text-slate-700">{q.question}</span>
-                      </div>
-                      {q.reply ? (
-                        <div className="text-emerald-800 bg-emerald-50 p-2 rounded-lg">
-                          <strong>NIMS Admin Reply:</strong> {q.reply}
-                        </div>
-                      ) : (
-                        <div className="text-slate-400 italic">Awaiting Admin reply</div>
-                      )}
-                    </div>
-                  ))}
-                </div>
-              )}
+        {/* Full-Width Payment & General Terms (Left-to-Right 2-Column Points) */}
+        <div className="bg-white rounded-xl border border-slate-200 p-5 sm:p-6 shadow-sm space-y-4">
+          <h2 className="text-base sm:text-lg font-bold text-[#232021]">
+            Payment &amp; General Terms
+          </h2>
+          {bid.paymentTerms && (
+            <div className="text-sm text-slate-700 bg-slate-50 p-4 rounded-lg border border-slate-100 leading-relaxed">
+              <strong className="text-slate-900">Payment Terms:</strong> {bid.paymentTerms}
+            </div>
+          )}
+          <div className="bg-slate-50 p-4 sm:p-5 rounded-lg border border-slate-100 space-y-2.5">
+            <div className="text-sm font-bold text-slate-900">Terms &amp; Conditions:</div>
+            <PointList
+              text={bid.termsAndConditions}
+              columns={2}
+              className="text-sm text-slate-700"
+            />
+          </div>
+        </div>
 
-              {user?.role === 'VENDOR' && bid.status === 'LIVE' && (
-                <form onSubmit={handleAskQuery} className="pt-2 flex flex-col sm:flex-row gap-2">
-                  <input
-                    type="text"
-                    value={question}
-                    onChange={(e) => setQuestion(e.target.value)}
-                    placeholder="Ask a pre-bid clarification question..."
-                    required
-                    className="flex-1 px-3 py-2 rounded-lg border border-slate-300 text-sm"
+        {/* Full-Width Pre-Bid Clarifications */}
+        <div className="bg-white rounded-xl border border-slate-200 p-5 sm:p-6 shadow-sm space-y-3.5">
+          <h2 className="text-base sm:text-lg font-bold text-[#232021] flex items-center gap-2">
+            <MessageSquare className="w-4 h-4 text-[#bd171c]" />
+            Pre-Bid Clarifications
+          </h2>
+          {bid.queries?.length === 0 ? (
+            <p className="text-sm text-slate-500">No pre-bid queries submitted yet.</p>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+              {bid.queries.map((q) => (
+                <div
+                  key={q._id}
+                  className="p-3.5 rounded-lg bg-slate-50 border border-slate-100 text-xs space-y-1.5"
+                >
+                  <div className="font-semibold text-slate-900">
+                    {q.vendorName}:{' '}
+                    <span className="font-normal text-slate-700">{q.question}</span>
+                  </div>
+                  {q.reply ? (
+                    <div className="text-emerald-800 bg-emerald-50 p-2 rounded">
+                      <strong>Admin Reply:</strong> {q.reply}
+                    </div>
+                  ) : (
+                    <div className="text-slate-400 italic">Awaiting Admin reply</div>
+                  )}
+                </div>
+              ))}
+            </div>
+          )}
+
+          {user?.role === 'VENDOR' && bid.status === 'LIVE' && (
+            <form onSubmit={handleAskQuery} className="pt-1 flex flex-col sm:flex-row gap-2">
+              <input
+                type="text"
+                value={question}
+                onChange={(e) => setQuestion(e.target.value)}
+                placeholder="Ask a pre-bid clarification question..."
+                required
+                className="flex-1 px-3.5 py-2 rounded-lg border border-slate-300 text-xs"
+              />
+              <button
+                type="submit"
+                className="px-5 py-2 rounded-lg bg-[#0d2230] text-white text-xs font-semibold hover:bg-[#bd171c] transition cursor-pointer shrink-0"
+              >
+                Submit Query
+              </button>
+            </form>
+          )}
+          {msg && <p className="text-xs font-semibold text-[#bd171c]">{msg}</p>}
+        </div>
+
+        {/* Tender Photos Gallery (Bottom) */}
+        {bid.tenderImages && bid.tenderImages.length > 0 && (
+          <div className="bg-white rounded-xl border border-slate-200 p-5 sm:p-6 shadow-sm space-y-4">
+            <h2 className="text-base sm:text-lg font-bold text-[#232021]">
+              Tender Photos
+            </h2>
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
+              {bid.tenderImages.map((imgUrl, idx) => (
+                <a
+                  key={idx}
+                  href={imgUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="group block rounded-xl overflow-hidden border border-slate-200 bg-slate-50 aspect-[4/3] hover:border-[#bd171c] hover:shadow-md transition"
+                >
+                  <img
+                    src={imgUrl}
+                    alt={`Tender Photo ${idx + 1}`}
+                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-200"
                   />
-                  <button
-                    type="submit"
-                    className="px-4 py-2 rounded-lg bg-[#232021] text-white text-xs font-semibold hover:bg-[#bd171c] transition cursor-pointer"
-                  >
-                    Submit Query
-                  </button>
-                </form>
-              )}
-              {msg && <p className="text-xs font-semibold text-[#bd171c]">{msg}</p>}
+                </a>
+              ))}
             </div>
           </div>
-
-          {/* Right Sticky Action & Lifecycle Sidebar (4 cols) */}
-          <aside className="lg:col-span-4 space-y-5 lg:sticky lg:top-24">
-            {/* Primary Actions Box */}
-            <div className="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-sm space-y-4">
-              <div className="flex items-center justify-between text-xs pb-3 border-b border-slate-100">
-                <span className="text-slate-500">Total Bids Received</span>
-                <span className="px-2.5 py-0.5 rounded-full bg-slate-100 font-extrabold text-slate-900">
-                  {submissionsCount}
-                </span>
-              </div>
-
-              <div className="space-y-2.5">
-                {bid.status === 'LIVE' && (!user || user.role === 'VENDOR') && (
-                  <Link
-                    href={user ? `/bids/${bid._id}/submit` : `/login?redirect=/bids/${bid._id}/submit`}
-                    className="w-full inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-[#bd171c] hover:bg-[#991115] text-white text-sm font-bold transition shadow-sm"
-                  >
-                    <Gavel className="w-4 h-4" />
-                    {mySubmission ? 'Update Booked Bid' : 'Book / Submit Bid'}
-                  </Link>
-                )}
-
-                {bid.status === 'RA_LIVE' && user?.role === 'VENDOR' && (
-                  <Link
-                    href={`/vendor/ra/${bid._id}`}
-                    className="w-full inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-amber-500 hover:bg-amber-600 text-[#232021] text-sm font-bold transition"
-                  >
-                    <Timer className="w-4 h-4" />
-                    Enter Live Reverse Auction
-                  </Link>
-                )}
-
-                {user?.role === 'ADMIN' && (
-                  <Link
-                    href={`/admin/bids/${bid._id}`}
-                    className="w-full inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-[#232021] hover:bg-[#bd171c] text-white text-sm font-bold transition"
-                  >
-                    Manage / Evaluate in Admin
-                  </Link>
-                )}
-
-                <Link
-                  href={`/bids/${bid._id}/document`}
-                  className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl border border-slate-300 bg-white hover:border-[#bd171c] hover:text-[#bd171c] text-slate-800 text-xs sm:text-sm font-semibold transition"
-                >
-                  <FileText className="w-4 h-4" />
-                  Download Bid Document (PDF)
-                </Link>
-              </div>
-            </div>
-
-            {/* Eligibility & Commercial Snapshot */}
-            <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-3">
-              <div className="text-xs font-bold uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
-                <ShieldCheck className="w-4 h-4 text-[#bd171c]" />
-                Eligibility &amp; Bid Rules
-              </div>
-              <div className="space-y-2 text-xs">
-                <div className="flex justify-between py-1.5 border-b border-slate-100">
-                  <span className="text-slate-500">Min Turnover</span>
-                  <span className="font-bold text-slate-900">
-                    {bid.minTurnoverLakhs ? `₹${bid.minTurnoverLakhs} Lakhs` : 'No Minimum'}
-                  </span>
-                </div>
-                <div className="flex justify-between py-1.5 border-b border-slate-100">
-                  <span className="text-slate-500">Past Experience</span>
-                  <span className="font-bold text-slate-900">
-                    {bid.minExperienceYears ? `${bid.minExperienceYears} Year(s)` : 'Not Required'}
-                  </span>
-                </div>
-                <div className="flex justify-between py-1.5 border-b border-slate-100">
-                  <span className="text-slate-500">MSE Relaxation</span>
-                  <span className="font-bold text-slate-900">
-                    {bid.allowMsmeExemption !== false ? 'Allowed' : 'No'}
-                  </span>
-                </div>
-                <div className="flex justify-between py-1.5 border-b border-slate-100">
-                  <span className="text-slate-500">Bid Validity</span>
-                  <span className="font-bold text-slate-900">{bid.bidValidityDays || 90} Days</span>
-                </div>
-                <div className="flex justify-between py-1.5">
-                  <span className="text-slate-500">Warranty / DLP</span>
-                  <span className="font-bold text-slate-900">{bid.warrantyMonths || 12} Months</span>
-                </div>
-              </div>
-            </div>
-
-            {/* Bid Lifecycle Stepper */}
-            <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-3">
-              <div className="text-xs font-bold uppercase tracking-wider text-slate-500">
-                Tender Progress
-              </div>
-              <div className="space-y-2.5">
-                {LIFECYCLE_STAGES.map((st, idx) => {
-                  const done = currentStageIdx >= idx && bid.status !== 'CANCELLED';
-                  return (
-                    <div key={st.key} className="flex items-center gap-2.5 text-xs">
-                      <CheckCircle2
-                        className={`w-4 h-4 shrink-0 ${
-                          done ? 'text-emerald-600' : 'text-slate-300'
-                        }`}
-                      />
-                      <span className={done ? 'font-bold text-slate-900' : 'text-slate-400'}>
-                        {st.label}
-                      </span>
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
-          </aside>
-        </div>
+        )}
       </div>
     </div>
   );

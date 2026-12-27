@@ -69,6 +69,7 @@ export interface IBid extends Document {
   consignees: IConsignee[];
   requiredDocs: string[];
   tenderDocumentUrl?: string;
+  tenderImages?: string[];
   customFields?: {
     label: string;
     fieldType: 'text' | 'number' | 'yes_no';
@@ -156,6 +157,7 @@ const BidSchema = new Schema<IBid>(
     ],
     requiredDocs: [{ type: String }],
     tenderDocumentUrl: { type: String },
+    tenderImages: [{ type: String }],
     customFields: [
       {
         label: { type: String, required: true },
@@ -198,5 +200,9 @@ const BidSchema = new Schema<IBid>(
   { timestamps: true }
 );
 
+const existingBidModel = mongoose.models.Bid as Model<IBid> | undefined;
+if (existingBidModel && !existingBidModel.schema.path('tenderImages')) {
+  delete mongoose.models.Bid;
+}
 const Bid: Model<IBid> = mongoose.models.Bid || mongoose.model<IBid>('Bid', BidSchema);
 export default Bid;

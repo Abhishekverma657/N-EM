@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" fill="none">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="120" y2="120" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="100%" stop-color="#f1f5f9"/>
+    </linearGradient>
+    <linearGradient id="crimson" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#dc2626"/>
+      <stop offset="100%" stop-color="#991115"/>
+    </linearGradient>
+    <linearGradient id="charcoal" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#3f3b3c"/>
+      <stop offset="100%" stop-color="#181617"/>
+    </linearGradient>
+  </defs>
+  <!-- Monitor Stand -->
+  <rect x="52" y="76" width="16" height="12" rx="3" fill="url(#charcoal)"/>
+  <rect x="40" y="86" width="40" height="7" rx="3.5" fill="url(#charcoal)"/>
+  <!-- Monitor Body -->
+  <rect x="22" y="26" width="76" height="54" rx="10" fill="url(#charcoal)"/>
+  <rect x="28" y="32" width="64" height="40" rx="6" fill="#0f172a"/>
+  <!-- ECG Pulse Line -->
+  <path d="M33 52 H44 L49 41 L55 63 L61 45 L66 56 L71 52 H87" stroke="#ef4444" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- Top Crimson Accent Badge -->
+  <circle cx="88" cy="30" r="11" fill="url(#crimson)"/>
+  <path d="M88 24.5 V35.5 M82.5 30 H93.5" stroke="#ffffff" stroke-width="2.8" stroke-linecap="round"/>
+  <!-- Gold Indicator Dot -->
+  <circle cx="35" cy="76" r="2.5" fill="#e5b64a"/>
+</svg>
