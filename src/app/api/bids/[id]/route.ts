@@ -20,6 +20,7 @@ export async function GET(_req: NextRequest, context: { params: Promise<{ id: st
     return NextResponse.json({
       bid: demoBid,
       submissionsCount: 3,
+      lowestBidAmount: demoBid.estimatedValue ? Math.round(demoBid.estimatedValue * 0.92) : null,
       mySubmission: null,
       submissions: [],
       mode: 'demo',
@@ -34,6 +35,22 @@ export async function GET(_req: NextRequest, context: { params: Promise<{ id: st
     }
 
     const submissionsCount = await Submission.countDocuments({ bidId: id });
+    const activePriceSubs = await Submission.find({
+      bidId: id,
+      status: { $nin: ['TECH_DISQUALIFIED', 'NOT_FIT'] },
+    })
+      .select('totalAmount raCurrentAmount')
+      .lean();
+    let lowestBidAmount: number | null = null;
+    for (const ps of activePriceSubs) {
+      const amt = ps.raCurrentAmount ?? ps.totalAmount;
+      if (typeof amt === 'number' && amt > 0) {
+        if (lowestBidAmount === null || amt < lowestBidAmount) {
+          lowestBidAmount = amt;
+        }
+      }
+    }
+
     let mySubmission = null;
     let submissions: unknown[] = [];
 
@@ -96,6 +113,7 @@ export async function GET(_req: NextRequest, context: { params: Promise<{ id: st
     return NextResponse.json({
       bid,
       submissionsCount,
+      lowestBidAmount,
       mySubmission,
       submissions,
       awardedContract,
@@ -444,6 +462,33 @@ export async function PATCH(req: NextRequest, context: { params: Promise<{ id: s
         targetType: 'BID',
         targetId: id,
         details: `Edited full details of ${bid.bidNumber}: ${bid.title}`,
+      });
+      return NextResponse.json({ bid });
+    }
+
+    if (action === 'REOPEN_BIDDING') {
+      if (bid.status === 'AWARDED') {
+        return NextResponse.json(
+          { error: 'Cannot re-open an already awarded Work Order.' },
+          { status: 400 }
+        );
+      }
+      bid.status = 'LIVE';
+      if (body.endDate) {
+        bid.endDate = new Date(body.endDate);
+      } else if (new Date(bid.endDate) <= new Date()) {
+        // Extend deadline by 7 days automatically if previous deadline had passed
+        bid.endDate = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
+      }
+      await bid.save();
+      await AuditLog.create({
+        action: 'BID_REOPENED',
+        actorId: session.userId,
+        actorName: session.name,
+        actorRole: 'ADMIN',
+        targetType: 'BID',
+        targetId: id,
+        details: `Re-enabled / Re-opened bidding for ${bid.bidNumber} (End Date: ${bid.endDate.toISOString()})`,
       });
       return NextResponse.json({ bid });
     }

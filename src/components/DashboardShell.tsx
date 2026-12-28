@@ -6,10 +6,10 @@ import { useEffect, useState } from 'react';
 import {
   ExternalLink,
   Gavel,
-  Image as ImageIcon,
   LayoutDashboard,
   LogOut,
   Menu,
+  MessageSquare,
   PlusCircle,
   ShieldCheck,
   UserCog,
@@ -56,7 +56,7 @@ export default function DashboardShell({
     { href: '/admin', label: 'Dashboard & Work Orders', icon: LayoutDashboard, exact: true },
     { href: '/admin/bids/new', label: 'Create New Work Order', icon: PlusCircle, exact: true },
     { href: '/admin/vendors', label: 'Vendors & KYC', icon: Users, exact: false },
-    { href: '/admin/cms', label: 'Slider & Projects CMS', icon: ImageIcon, exact: false },
+    { href: '/admin/queries', label: 'Contact Queries', icon: MessageSquare, exact: false },
   ];
 
   const vendorLinks = [

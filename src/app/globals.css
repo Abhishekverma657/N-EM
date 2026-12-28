@@ -48,3 +48,23 @@ body {
 .animate-hero-fade {
   animation: heroFadeIn 0.6s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
+
+@keyframes footerMarquee {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+.animate-marquee {
+  display: flex;
+  width: max-content;
+  animation: footerMarquee 32s linear infinite;
+  will-change: transform;
+}
+
+.animate-marquee:hover {
+  animation-play-state: paused;
+}

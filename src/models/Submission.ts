@@ -57,6 +57,7 @@ export interface ISubmission extends Document {
     | 'TECH_QUALIFIED'
     | 'SHORTLISTED'
     | 'TECH_DISQUALIFIED'
+    | 'NOT_FIT'
     | 'AWARDED';
   disqualificationReason?: string;
   shortlistedRank?: number;
@@ -145,6 +146,7 @@ const SubmissionSchema = new Schema<ISubmission>(
         'TECH_QUALIFIED',
         'SHORTLISTED',
         'TECH_DISQUALIFIED',
+        'NOT_FIT',
         'AWARDED',
       ],
       default: 'SUBMITTED_PROVISIONAL',

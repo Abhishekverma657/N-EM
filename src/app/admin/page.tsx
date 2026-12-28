@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
-import { PlusCircle, ShieldCheck, Users } from 'lucide-react';
+import { MessageSquare, PlusCircle, ShieldCheck, Users } from 'lucide-react';
 import { BidStatusBadge } from '@/components/StatusBadge';
 import { TableShimmer } from '@/components/Shimmer';
 
@@ -54,6 +54,13 @@ export default function AdminDashboardPage() {
           </p>
         </div>
         <div className="flex flex-wrap gap-2.5">
+          <Link
+            href="/admin/queries"
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-semibold transition"
+          >
+            <MessageSquare className="w-4 h-4 text-[#e5b64a]" />
+            Contact Queries
+          </Link>
           <Link
             href="/admin/vendors"
             className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-semibold transition"

@@ -341,21 +341,42 @@ export default function EditBidPage() {
                 }}
                 className="sm:col-span-2 px-3 py-2 rounded-lg border border-slate-300 text-xs bg-white"
               />
-              <select
-                value={it.unit}
-                onChange={(e) => {
-                  const c = [...items];
-                  c[idx].unit = e.target.value;
-                  setItems(c);
-                }}
-                className="sm:col-span-4 px-3 py-2 rounded-lg border border-slate-300 text-xs bg-white"
-              >
-                {NIMS_UNITS.map((u) => (
-                  <option key={u} value={u}>
-                    {u}
-                  </option>
-                ))}
-              </select>
+              <div className="sm:col-span-4 space-y-1.5">
+                <select
+                  value={
+                    NIMS_UNITS.includes(it.unit as (typeof NIMS_UNITS)[number])
+                      ? it.unit
+                      : 'CUSTOM_UNIT'
+                  }
+                  onChange={(e) => {
+                    const c = [...items];
+                    c[idx].unit = e.target.value === 'CUSTOM_UNIT' ? '' : e.target.value;
+                    setItems(c);
+                  }}
+                  className="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs bg-white"
+                >
+                  {NIMS_UNITS.map((u) => (
+                    <option key={u} value={u}>
+                      {u}
+                    </option>
+                  ))}
+                  <option value="CUSTOM_UNIT">+ Custom Unit</option>
+                </select>
+                {!NIMS_UNITS.includes(it.unit as (typeof NIMS_UNITS)[number]) && (
+                  <input
+                    type="text"
+                    required
+                    placeholder="Custom Unit (e.g. Per 500 Pcs / Acre)"
+                    value={it.unit}
+                    onChange={(e) => {
+                      const c = [...items];
+                      c[idx].unit = e.target.value;
+                      setItems(c);
+                    }}
+                    className="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs bg-white"
+                  />
+                )}
+              </div>
               {items.length > 1 && (
                 <button
                   type="button"

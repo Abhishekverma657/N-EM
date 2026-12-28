@@ -12,6 +12,13 @@ export const NIMS_CATEGORIES = [
 ] as const;
 
 export const NIMS_UNITS = [
+  'Per Piece (1 Pc)',
+  'Per 100 Pieces',
+  'Per Sq. Ft.',
+  'Per Running Ft.',
+  'Per Kg',
+  'Per Litre',
+  'Lump Sum',
   'Nos',
   'Units',
   'Sets',

@@ -1,4 +1,6 @@
 import nodemailer from 'nodemailer';
+import path from 'path';
+import fs from 'fs';
 
 function getTransporter() {
   const host = process.env.MAIL_HOST;
@@ -22,19 +24,16 @@ function wrapEmailHtml(title: string, bodyHtml: string) {
   return `
   <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background:#f4f6f9; padding:24px;">
     <div style="max-width:600px; margin:0 auto; background:#ffffff; border-radius:16px; overflow:hidden; border:1px solid #e2e8f0;">
-      <div style="background:#232021; padding:20px 24px; border-bottom:4px solid #bd171c;">
-        <div style="font-size:20px; font-weight:900; color:#ffffff; letter-spacing:-0.5px;">
-          <span style="color:#bd171c;">N</span>e<span style="color:#bd171c;">M</span>
-          <span style="font-size:12px; color:#e5b64a; font-weight:700; margin-left:8px;">NIMS e-Marketplace</span>
-        </div>
-        <div style="font-size:11px; color:#cbd5e1; margin-top:4px;">NIMS Super Speciality Hospital, Jaipur (NH-11C)</div>
+      <div style="background:#0d2230; padding:18px 24px; border-bottom:4px solid #bd171c;">
+        <img src="cid:nem-logo" alt="NeM PORTAL — NIMS E-Marketplace" style="height:46px; width:auto; display:block; border:0;" />
+        <div style="font-size:11px; color:#cbd5e1; margin-top:6px;">NIMS University Rajasthan • Dr. B. S. Tomar City, Jaipur-Delhi Highway (NH-11C), Jaipur</div>
       </div>
       <div style="padding:24px; color:#1e293b; font-size:14px; line-height:1.6;">
         <h2 style="margin:0 0 12px 0; font-size:18px; color:#232021;">${title}</h2>
         ${bodyHtml}
       </div>
       <div style="background:#f8fafc; padding:14px 24px; border-top:1px solid #e2e8f0; font-size:11px; color:#64748b; text-align:center;">
-        Official Notification from NeM (NIMS e-Marketplace) • NIMS Hospital Jaipur
+        Official Notification from NeM PORTAL (NIMS E-Marketplace) • NIMS University Rajasthan, Jaipur
       </div>
     </div>
   </div>`;
@@ -55,11 +54,16 @@ export async function sendMail({
     const transporter = getTransporter();
     if (!transporter || !to) return false;
     const from = process.env.MAIL_FROM || 'info@nimshospitals.in';
+    const logoPath = path.join(process.cwd(), 'public', 'images', 'nem-logo-dark.png');
+    const attachments = fs.existsSync(logoPath)
+      ? [{ filename: 'nem-logo-dark.png', path: logoPath, cid: 'nem-logo' }]
+      : [];
     await transporter.sendMail({
-      from: `"NeM — NIMS e-Marketplace" <${from}>`,
+      from: `"NeM PORTAL — NIMS E-Marketplace" <${from}>`,
       to,
       subject,
       html: wrapEmailHtml(title, bodyHtml),
+      attachments,
     });
     return true;
   } catch (err) {

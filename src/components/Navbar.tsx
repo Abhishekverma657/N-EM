@@ -64,20 +64,23 @@ export default function Navbar() {
 
   return (
     <header className="sticky top-0 z-50 bg-[#0d2230] text-white shadow-lg border-b border-white/10">
-      {/* Top NIMS Hospital Bar */}
+      {/* Top NIMS University Bar */}
       <div className="bg-[#081721] text-white text-[11px] py-2 px-4 border-b border-white/10">
         <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-3">
-            <span className="text-[#e5b64a] font-semibold">NIMS Hospital Jaipur</span>
+          <div className="flex items-center gap-2.5 min-w-0">
+            <span className="text-[#e5b64a] font-semibold shrink-0">NIMS University Rajasthan</span>
             <span className="text-slate-500 hidden sm:inline">|</span>
-            <span className="text-slate-300 hidden sm:inline">
-              Jaipur-Delhi Highway (NH-11C) • 2,400+ Bed Super Speciality Hospital
+            <span className="text-slate-300 hidden sm:inline truncate">
+              Dr. B. S. Tomar City, Jaipur-Delhi Highway (NH-11C), Jaipur
             </span>
           </div>
-          <div className="flex items-center gap-4">
-            <span className="text-emerald-400 font-medium">
-              24x7 Procurement Helpdesk
-            </span>
+          <div className="flex items-center gap-3 shrink-0">
+            <Link
+              href="/contact"
+              className="inline-flex items-center gap-1.5 px-3 py-1 rounded-md bg-[#bd171c] hover:bg-[#991115] text-white font-bold text-[11px] transition shadow-xs"
+            >
+              Contact Us
+            </Link>
           </div>
         </div>
       </div>

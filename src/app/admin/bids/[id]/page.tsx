@@ -12,6 +12,7 @@ import {
   Lock,
   LockOpen,
   MessageSquare,
+  RefreshCw,
   Search,
   Settings,
   Timer,
@@ -141,7 +142,7 @@ export default function AdminBidEvaluationPage() {
 
   async function handleTechDecision(
     submissionId: string,
-    decision: 'TECH_QUALIFIED' | 'TECH_DISQUALIFIED',
+    decision: 'TECH_QUALIFIED' | 'TECH_DISQUALIFIED' | 'SHORTLISTED' | 'NOT_FIT',
     reason = ''
   ) {
     if (decision === 'TECH_DISQUALIFIED' && !reason.trim()) {
@@ -158,7 +159,13 @@ export default function AdminBidEvaluationPage() {
       toast.error(data.error || 'Evaluation failed');
       return;
     }
-    toast.success(decision === 'TECH_QUALIFIED' ? 'Vendor marked Technically Qualified' : 'Vendor Disqualified');
+    const msgMap: Record<string, string> = {
+      TECH_QUALIFIED: 'Vendor marked Technically Qualified',
+      TECH_DISQUALIFIED: 'Vendor Disqualified',
+      SHORTLISTED: 'Vendor Shortlisted for On-Table Discussion',
+      NOT_FIT: 'Vendor marked Not Fit / Skipped — proceed to next vendor or re-enable bidding',
+    };
+    toast.success(msgMap[decision] || 'Evaluation updated');
     loadAll();
   }
 
@@ -340,6 +347,24 @@ export default function AdminBidEvaluationPage() {
             >
               <Award className="w-3.5 h-3.5" />
               Shortlist Top 3 (On-Table Discussion)
+            </button>
+          )}
+          {bid.status !== 'LIVE' && bid.status !== 'AWARDED' && (
+            <button
+              onClick={() =>
+                setStageConfirm({
+                  action: 'REOPEN_BIDDING',
+                  title: 'Re-Enable / Re-Open Bidding',
+                  description:
+                    'If shortlisted vendors are not a fit on the table, re-enable bidding so vendors can submit new or revised quotes. Past expired deadlines will automatically be extended by 7 days.',
+                  confirmLabel: 'Re-Enable Bidding',
+                  tone: 'emerald',
+                })
+              }
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold cursor-pointer"
+            >
+              <RefreshCw className="w-3.5 h-3.5" />
+              Re-Enable Bidding
             </button>
           )}
           {bid.status !== 'AWARDED' && bid.status !== 'CANCELLED' && (
@@ -581,20 +606,40 @@ export default function AdminBidEvaluationPage() {
                               Quick Verify KYC
                             </button>
                           )}
-                          {(bid.status === 'TECH_EVALUATION' || bid.status === 'LIVE' || bid.status === 'FIN_EVALUATION') &&
+                          {(bid.status === 'TECH_EVALUATION' || bid.status === 'LIVE' || bid.status === 'FIN_EVALUATION' || bid.status === 'RA_LIVE') &&
                             sub.status !== 'AWARDED' && (
                               <>
                                 {sub.status === 'SHORTLISTED' ? (
-                                  <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-amber-100 text-amber-900 font-bold">
-                                    <Award className="w-3 h-3" /> Shortlisted (On-Table) ✓
-                                  </span>
+                                  <>
+                                    <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-amber-100 text-amber-900 font-bold">
+                                      <Award className="w-3 h-3" /> Shortlisted (On-Table) ✓
+                                    </span>
+                                    <button
+                                      onClick={() => handleTechDecision(sub._id, 'NOT_FIT')}
+                                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-100 border border-slate-300 text-slate-700 font-bold hover:bg-red-50 hover:text-red-700 hover:border-red-300 cursor-pointer"
+                                    >
+                                      <XCircle className="w-3 h-3" /> Not Fit / Skip
+                                    </button>
+                                  </>
+                                ) : sub.status === 'NOT_FIT' ? (
+                                  <>
+                                    <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-200 text-slate-700 font-bold">
+                                      Not Fit (Skipped)
+                                    </span>
+                                    <button
+                                      onClick={() => handleTechDecision(sub._id, 'SHORTLISTED')}
+                                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-amber-50 border border-amber-300 text-amber-800 font-bold hover:bg-amber-100 cursor-pointer"
+                                    >
+                                      Re-Shortlist
+                                    </button>
+                                  </>
                                 ) : sub.status === 'TECH_QUALIFIED' ? (
                                   <>
                                     <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-100 text-emerald-800 font-bold">
                                       <CheckCircle2 className="w-3 h-3" /> Qualified ✓
                                     </span>
                                     <button
-                                      onClick={() => handleTechDecision(sub._id, 'SHORTLISTED' as 'TECH_QUALIFIED')}
+                                      onClick={() => handleTechDecision(sub._id, 'SHORTLISTED')}
                                       className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-amber-50 border border-amber-300 text-amber-800 font-bold hover:bg-amber-100 cursor-pointer"
                                     >
                                       Shortlist (On-Table)
@@ -613,7 +658,7 @@ export default function AdminBidEvaluationPage() {
                                       <CheckCircle2 className="w-3 h-3" /> Qualify
                                     </button>
                                     <button
-                                      onClick={() => handleTechDecision(sub._id, 'SHORTLISTED' as 'TECH_QUALIFIED')}
+                                      onClick={() => handleTechDecision(sub._id, 'SHORTLISTED')}
                                       className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-amber-50 border border-amber-300 text-amber-800 font-bold hover:bg-amber-100 cursor-pointer"
                                     >
                                       Shortlist (On-Table)
@@ -630,7 +675,9 @@ export default function AdminBidEvaluationPage() {
                             )}
                           {bid.status !== 'AWARDED' &&
                             bid.status !== 'CANCELLED' &&
-                            (sub.status === 'SHORTLISTED' || sub.status === 'TECH_QUALIFIED') && (
+                            sub.status !== 'TECH_DISQUALIFIED' &&
+                            sub.status !== 'NOT_FIT' &&
+                            sub.status !== 'AWARDED' && (
                               <button
                                 onClick={() => setAwardTarget(sub)}
                                 className="inline-flex items-center gap-1 px-3 py-1 rounded-lg bg-[#bd171c] hover:bg-[#991115] text-white font-bold cursor-pointer"

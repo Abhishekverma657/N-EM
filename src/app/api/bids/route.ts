@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { connectDB, isMongoConfigured } from '@/lib/mongodb';
 import Bid from '@/models/Bid';
+import Submission from '@/models/Submission';
 import AuditLog from '@/models/AuditLog';
 import { getSession } from '@/lib/auth';
 import { DEMO_BIDS } from '@/lib/demo-data';
@@ -147,7 +148,64 @@ export async function GET(req: NextRequest) {
         : { endDate: 1 };
 
     const bids = await Bid.find(query).sort(sortObj).lean();
-    return NextResponse.json({ bids, mode: 'live' });
+    const bidIds = bids.map((b) => String(b._id));
+    const session = await getSession();
+
+    const [stats, mySubs] = await Promise.all([
+      bidIds.length
+        ? Submission.aggregate([
+            { $match: { bidId: { $in: bidIds }, status: { $nin: ['TECH_DISQUALIFIED', 'NOT_FIT'] } } },
+            {
+              $group: {
+                _id: '$bidId',
+                bidCount: { $sum: 1 },
+                lowestBidAmount: {
+                  $min: {
+                    $cond: [
+                      { $gt: ['$raCurrentAmount', 0] },
+                      '$raCurrentAmount',
+                      '$totalAmount',
+                    ],
+                  },
+                },
+              },
+            },
+          ])
+        : Promise.resolve([]),
+      session?.role === 'VENDOR' && bidIds.length
+        ? Submission.find({ bidId: { $in: bidIds }, vendorId: session.userId })
+            .select('bidId totalAmount financialAmount itemQuotes status commercialRemarks')
+            .lean()
+        : Promise.resolve([]),
+    ]);
+
+    const statsMap = new Map<string, { bidCount: number; lowestBidAmount: number }>(
+      stats.map((s) => [String(s._id), { bidCount: s.bidCount, lowestBidAmount: s.lowestBidAmount }])
+    );
+    const mySubMap = new Map(
+      mySubs.map((ms) => [
+        String(ms.bidId),
+        {
+          totalAmount: ms.raCurrentAmount ?? ms.totalAmount,
+          financialAmount: ms.financialAmount,
+          itemQuotes: ms.itemQuotes || [],
+          status: ms.status,
+          commercialRemarks: ms.commercialRemarks || '',
+        },
+      ])
+    );
+
+    const enrichedBids = bids.map((b) => {
+      const st = statsMap.get(String(b._id));
+      return {
+        ...b,
+        bidCount: st?.bidCount || 0,
+        lowestBidAmount: st?.lowestBidAmount || null,
+        mySubmission: mySubMap.get(String(b._id)) || null,
+      };
+    });
+
+    return NextResponse.json({ bids: enrichedBids, mode: 'live' });
   } catch (err) {
     return NextResponse.json(
       { error: err instanceof Error ? err.message : 'Failed to fetch bids' },

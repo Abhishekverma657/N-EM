@@ -13,7 +13,7 @@ export default function HeroSlider({ slides: _slides }: { slides: SlideItem[] })
   return (
     <section className="w-full -mt-px bg-white overflow-hidden">
       <img
-        src="/images/nims-hero-banner.jpg?v=2"
+        src="/images/nims-hero-banner.jpg?v=4"
         alt="NeM Portal — NIMS E-Marketplace: Procurement, Tendering, Bidding & Reverse Auction"
         className="w-full h-auto block"
       />

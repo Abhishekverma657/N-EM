@@ -9,13 +9,18 @@ export async function GET() {
     return NextResponse.json({ error: 'Vendor login required.' }, { status: 403 });
   }
   if (!isMongoConfigured()) {
-    return NextResponse.json({ kycDocuments: [] });
+    return NextResponse.json({ kycDocuments: [], verificationStatus: 'PENDING_VERIFICATION' });
   }
 
   try {
     await connectDB();
-    const vendor = await User.findById(session.userId).select('kycDocuments').lean();
-    return NextResponse.json({ kycDocuments: vendor?.kycDocuments || [] });
+    const vendor = await User.findById(session.userId)
+      .select('kycDocuments verificationStatus')
+      .lean();
+    return NextResponse.json({
+      kycDocuments: vendor?.kycDocuments || [],
+      verificationStatus: vendor?.verificationStatus || 'PENDING_VERIFICATION',
+    });
   } catch (err) {
     return NextResponse.json(
       { error: err instanceof Error ? err.message : 'Failed to load KYC documents' },
@@ -46,12 +51,25 @@ export async function POST(req: NextRequest) {
     }
 
     vendor.kycDocuments = vendor.kycDocuments || [];
-    vendor.kycDocuments.push({
-      docName,
-      fileKey,
-      fileUrl,
-      uploadedAt: new Date(),
-    });
+    const normalizedTarget = String(docName).trim().toLowerCase();
+    const existingIdx = vendor.kycDocuments.findIndex(
+      (d) => d.docName.trim().toLowerCase() === normalizedTarget
+    );
+    if (existingIdx >= 0) {
+      vendor.kycDocuments[existingIdx] = {
+        docName: String(docName).trim(),
+        fileKey,
+        fileUrl,
+        uploadedAt: new Date(),
+      };
+    } else {
+      vendor.kycDocuments.push({
+        docName: String(docName).trim(),
+        fileKey,
+        fileUrl,
+        uploadedAt: new Date(),
+      });
+    }
     await vendor.save();
 
     return NextResponse.json({ kycDocuments: vendor.kycDocuments }, { status: 201 });

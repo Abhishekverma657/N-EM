@@ -14,6 +14,7 @@ import {
 import { BidStatusBadge } from '@/components/StatusBadge';
 import { CardListShimmer } from '@/components/Shimmer';
 import { GEM_BID_TYPES, NIMS_CATEGORIES } from '@/lib/categories';
+import { toast } from '@/components/Toaster';
 
 interface BidItem {
   _id: string;
@@ -32,6 +33,32 @@ interface BidItem {
   items?: { name: string; unit: string; quantity: number }[];
   awardedVendorName?: string;
   awardedAmount?: number;
+  bidCount?: number;
+  lowestBidAmount?: number | null;
+  mySubmission?: {
+    totalAmount: number;
+    financialAmount: number;
+    itemQuotes?: { itemName: string; unit: string; quantity: number; unitRate: number; lineTotal: number }[];
+    status: string;
+    commercialRemarks?: string;
+  } | null;
+}
+
+const CATEGORY_BADGE_COLORS: Record<string, string> = {
+  'Medical Equipment': 'bg-indigo-600 text-white',
+  'Civil & Building Construction': 'bg-amber-600 text-white',
+  'MEP, HVAC & Electrical Works': 'bg-sky-600 text-white',
+  'Surgical Consumables': 'bg-rose-600 text-white',
+  'Pharmaceuticals & Lab': 'bg-emerald-600 text-white',
+  'IT & Infrastructure': 'bg-violet-600 text-white',
+  'Hospital Services': 'bg-teal-600 text-white',
+  'Biomedical Waste & Laundry': 'bg-slate-700 text-white',
+  'Catering & Dietary Services': 'bg-orange-600 text-white',
+  'Furniture & Hospital Fixtures': 'bg-blue-700 text-white',
+};
+
+function getCategoryBadgeClass(cat: string) {
+  return CATEGORY_BADGE_COLORS[cat] || 'bg-[#bd171c] text-white';
 }
 
 const QUICK_TABS = [
@@ -63,6 +90,9 @@ function BidsDirectoryContent() {
   const [bids, setBids] = useState<BidItem[]>([]);
   const [mode, setMode] = useState<'live' | 'demo'>('live');
   const [loading, setLoading] = useState(true);
+  const [quickEditBidId, setQuickEditBidId] = useState<string | null>(null);
+  const [quickRateInput, setQuickRateInput] = useState('');
+  const [quickSaving, setQuickSaving] = useState(false);
 
   const activeFilterCount = [
     status !== 'ALL',
@@ -134,90 +164,147 @@ function BidsDirectoryContent() {
     return status === tab.status && subStatus === tab.subStatus;
   }
 
+  async function handleQuickBidUpdate(bid: BidItem) {
+    const rateNum = Number(quickRateInput);
+    if (!rateNum || rateNum <= 0) {
+      toast.error('Please enter a valid positive rate/amount.');
+      return;
+    }
+    const firstItem = bid.items?.[0];
+    const hasSingleItem = bid.items && bid.items.length === 1 && firstItem && firstItem.quantity > 0;
+    const financialAmount = hasSingleItem ? Math.round(rateNum * firstItem.quantity) : Math.round(rateNum);
+    const updatedItemQuotes = hasSingleItem
+      ? [
+          {
+            itemName: firstItem.name,
+            unit: firstItem.unit,
+            quantity: firstItem.quantity,
+            unitRate: rateNum,
+            lineTotal: financialAmount,
+          },
+        ]
+      : bid.mySubmission?.itemQuotes || [];
+
+    setQuickSaving(true);
+    try {
+      const res = await fetch(`/api/bids/${bid._id}/submit`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          financialAmount,
+          taxPercent: 0,
+          itemQuotes: updatedItemQuotes,
+          commercialRemarks: bid.mySubmission?.commercialRemarks || '',
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        toast.error(data.error || 'Failed to update bid');
+        return;
+      }
+      toast.success(`Bid updated to ₹${financialAmount.toLocaleString('en-IN')}!`);
+      setQuickEditBidId(null);
+      setQuickRateInput('');
+      loadBids();
+    } finally {
+      setQuickSaving(false);
+    }
+  }
+
   return (
     <div className="bg-[#f4f6f9] min-h-screen">
-      {/* Top Dark Navy-to-Crimson Header Banner with Background Image */}
-      <section className="relative -mt-px overflow-hidden bg-[#0d2230] text-white border-b border-white/10">
+      {/* Top Hero Banner with Background Image */}
+      <section className="relative -mt-px overflow-hidden bg-[#0d2230] text-white border-b border-white/10 min-h-[240px] sm:min-h-[300px] lg:min-h-[330px] flex items-center justify-center">
         <img
           src="/images/nims-hero-marketplace.jpg"
           alt="NIMS E-Marketplace Work Order Directory"
-          className="absolute inset-0 w-full h-full object-cover object-center opacity-40"
+          className="absolute inset-0 w-full h-full object-cover object-center opacity-45"
         />
-        <div className="absolute inset-0 bg-gradient-to-r from-[#0d2230]/92 via-[#1c2433]/80 to-[#52181c]/75" />
+        <div className="absolute inset-0 bg-gradient-to-b from-[#0d2230]/80 via-[#0d2230]/70 to-[#0d2230]/85" />
 
-        <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 py-7 sm:py-9">
-          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-            <div>
-              <div className="flex items-center gap-3">
-                <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight">
-                  Work Order Directory
-                </h1>
-                {mode === 'demo' && (
-                  <span className="px-2.5 py-0.5 rounded-full bg-amber-400/20 text-amber-300 border border-amber-400/30 text-[11px] font-bold">
-                    Demo Preview
-                  </span>
-                )}
-              </div>
-              <p className="text-xs sm:text-sm text-slate-300 mt-1">
-                Browse live tenders, Reverse Auctions &amp; assigned work orders on NeM
-              </p>
-            </div>
-
-            {/* Search + Filters Bar */}
-            <div className="flex items-center gap-2.5 w-full lg:w-auto">
-              <form
-                onSubmit={handleSearch}
-                className="flex flex-1 lg:w-[440px] rounded-xl overflow-hidden shadow-md bg-white"
-              >
-                <select
-                  value={searchType}
-                  onChange={(e) => setSearchType(e.target.value as 'contains' | 'exact')}
-                  className="hidden sm:block px-3 py-2.5 bg-slate-100 border-r border-slate-200 text-xs font-semibold text-slate-700 focus:outline-none"
-                >
-                  <option value="contains">Contains</option>
-                  <option value="exact">Exact</option>
-                </select>
-                <input
-                  type="text"
-                  value={q}
-                  onChange={(e) => setQ(e.target.value)}
-                  placeholder="Search Work Order No., MRI, Building..."
-                  className="min-w-0 flex-1 px-3.5 py-2.5 text-xs sm:text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none"
-                />
-                <button
-                  type="submit"
-                  className="px-4 py-2.5 bg-[#9e221b] hover:bg-[#bd171c] text-white text-xs font-bold transition cursor-pointer shrink-0"
-                >
-                  Search
-                </button>
-              </form>
-
-              <button
-                type="button"
-                onClick={() => setShowFilters((v) => !v)}
-                className={`inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl border text-xs font-bold transition cursor-pointer shrink-0 ${
-                  showFilters || activeFilterCount > 0
-                    ? 'bg-white text-[#0d2230] border-white'
-                    : 'bg-white/10 text-white border-white/25 hover:bg-white/20'
-                }`}
-              >
-                <SlidersHorizontal className="w-3.5 h-3.5" />
-                <span>Filters</span>
-                {activeFilterCount > 0 && (
-                  <span className="px-1.5 py-0.5 rounded-full bg-[#bd171c] text-white text-[10px] leading-none">
-                    {activeFilterCount}
-                  </span>
-                )}
-                <ChevronDown
-                  className={`w-3.5 h-3.5 transition-transform ${showFilters ? 'rotate-180' : ''}`}
-                />
-              </button>
-            </div>
+        <div className="relative z-10 max-w-3xl mx-auto px-4 sm:px-6 py-8 text-center space-y-3">
+          <div className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-[#bd171c] text-white text-[11px] font-bold uppercase tracking-wider shadow-sm">
+            NeM • Live Tenders &amp; Reverse Auctions
           </div>
+          <h2 className="text-2xl sm:text-4xl font-extrabold tracking-tight text-white">
+            Transparent Hospital Tendering &amp; Bidding
+          </h2>
+          <p className="text-xs sm:text-sm text-slate-200 max-w-2xl mx-auto">
+            Two-Envelope Sealed Bids • Live L1 Price Discovery • Direct NIMS Work Orders
+          </p>
         </div>
       </section>
 
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 py-5 space-y-4">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 py-4 space-y-3.5">
+        {/* Compact Heading + Search + Filter Bar (No Card Box) */}
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+          <div>
+            <div className="flex items-center gap-2.5">
+              <h1 className="text-xl sm:text-2xl font-extrabold text-[#232021]">
+                Work Order Directory
+              </h1>
+              {mode === 'demo' && (
+                <span className="px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[11px] font-bold">
+                  Demo Preview
+                </span>
+              )}
+            </div>
+            <p className="text-xs text-slate-500">
+              Browse live tenders, Reverse Auctions &amp; assigned work orders on NeM
+            </p>
+          </div>
+
+          {/* Search + Filters Bar */}
+          <div className="flex items-center gap-2 w-full lg:w-auto">
+            <form
+              onSubmit={handleSearch}
+              className="flex flex-1 lg:w-[420px] rounded-lg overflow-hidden border border-slate-300 bg-white"
+            >
+              <select
+                value={searchType}
+                onChange={(e) => setSearchType(e.target.value as 'contains' | 'exact')}
+                className="hidden sm:block px-2.5 py-2 bg-slate-50 border-r border-slate-200 text-xs font-semibold text-slate-700 focus:outline-none"
+              >
+                <option value="contains">Contains</option>
+                <option value="exact">Exact</option>
+              </select>
+              <input
+                type="text"
+                value={q}
+                onChange={(e) => setQ(e.target.value)}
+                placeholder="Search Work Order No., MRI, Building..."
+                className="min-w-0 flex-1 px-3 py-2 text-xs sm:text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none"
+              />
+              <button
+                type="submit"
+                className="px-4 py-2 bg-[#9e221b] hover:bg-[#bd171c] text-white text-xs font-bold transition cursor-pointer shrink-0"
+              >
+                Search
+              </button>
+            </form>
+
+            <button
+              type="button"
+              onClick={() => setShowFilters((v) => !v)}
+              className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border text-xs font-bold transition cursor-pointer shrink-0 ${
+                showFilters || activeFilterCount > 0
+                  ? 'bg-[#0d2230] text-white border-[#0d2230]'
+                  : 'bg-white text-slate-800 border-slate-300 hover:border-[#bd171c]'
+              }`}
+            >
+              <SlidersHorizontal className="w-3.5 h-3.5" />
+              <span>Filters</span>
+              {activeFilterCount > 0 && (
+                <span className="px-1.5 py-0.5 rounded-full bg-[#bd171c] text-white text-[10px] leading-none">
+                  {activeFilterCount}
+                </span>
+              )}
+              <ChevronDown
+                className={`w-3.5 h-3.5 transition-transform ${showFilters ? 'rotate-180' : ''}`}
+              />
+            </button>
+          </div>
+        </div>
         {/* Collapsible Top Filter Bar (Hidden by Default) */}
         {showFilters && (
           <div className="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm space-y-4">
@@ -390,10 +477,24 @@ function BidsDirectoryContent() {
                 bid.items?.reduce((acc, i) => acc + Number(i.quantity || 0), 0) || 1;
               const unitLabel = bid.items?.[0]?.unit || 'Unit';
               const isAssigned = bid.status === 'AWARDED';
+              const isCancelled = bid.status === 'CANCELLED';
               const isRa = bid.status === 'RA_LIVE' || bid.raEnabled;
+              const isClosedByDate =
+                new Date(bid.endDate).getTime() < Date.now() &&
+                !isAssigned &&
+                !isCancelled &&
+                bid.status !== 'RA_LIVE';
+              const isUnderEval =
+                bid.status === 'TECH_EVALUATION' ||
+                bid.status === 'FIN_EVALUATION' ||
+                isClosedByDate;
 
               const leftBorderClass = isAssigned
                 ? 'border-l-emerald-600'
+                : isCancelled
+                ? 'border-l-red-500'
+                : isUnderEval
+                ? 'border-l-indigo-600'
                 : isRa
                 ? 'border-l-amber-500'
                 : 'border-l-[#bd171c]';
@@ -404,14 +505,21 @@ function BidsDirectoryContent() {
                   className={`bg-white rounded-2xl border border-slate-200 border-l-4 ${leftBorderClass} shadow-sm hover:shadow-md transition overflow-hidden grid grid-cols-1 lg:grid-cols-12`}
                 >
                   {/* LEFT DETAILS PANEL */}
-                  <div className="lg:col-span-9 p-4 sm:p-5 flex flex-col justify-between gap-3.5">
+                  <div className="lg:col-span-9 p-4 flex flex-col justify-between gap-2.5">
                     <div className="space-y-2.5">
-                      {/* Top ID + Badges + Desktop PDF link */}
+                      {/* Top Left Highlighted Category Badge + Bid No. + Type + Status */}
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <div className="flex flex-wrap items-center gap-2 text-xs">
+                          <span
+                            className={`px-3 py-1 rounded-md text-[11px] font-extrabold uppercase tracking-wide shadow-xs ${getCategoryBadgeClass(
+                              bid.category
+                            )}`}
+                          >
+                            {bid.category}
+                          </span>
                           <Link
                             href={`/bids/${bid._id}`}
-                            className="font-bold text-[#bd171c] hover:underline"
+                            className="font-bold text-[#0d2230] hover:text-[#bd171c] hover:underline"
                           >
                             {bid.bidNumber}
                           </Link>
@@ -507,22 +615,168 @@ function BidsDirectoryContent() {
                   </div>
 
                   {/* RIGHT SUMMARY & CTA PANEL */}
-                  <div className="lg:col-span-3 bg-slate-50/90 border-t lg:border-t-0 lg:border-l border-slate-100 p-4 sm:p-5 flex flex-col justify-between gap-3">
-                    {/* Mobile & Desktop Value Summary */}
-                    <div className="grid grid-cols-2 lg:grid-cols-1 gap-2">
+                  <div className="lg:col-span-3 bg-slate-50/90 border-t lg:border-t-0 lg:border-l border-slate-100 p-3.5 sm:p-4 flex flex-col justify-between gap-2">
+                    {/* Side-by-side Value Summary */}
+                    <div className="grid grid-cols-2 gap-2">
                       <div>
-                        <div className="text-[11px] text-slate-500">Est. Value</div>
-                        <div className="text-base sm:text-2xl font-extrabold text-[#0f172a] leading-tight">
+                        <div className="text-[10px] text-slate-500 font-medium">Est. Value</div>
+                        <div className="text-sm sm:text-base font-extrabold text-[#0f172a] leading-tight">
                           ₹{Number(bid.estimatedValue || 0).toLocaleString('en-IN')}
                         </div>
                       </div>
                       <div>
-                        <div className="text-[11px] text-slate-500">EMD amount</div>
-                        <div className="text-sm font-bold text-slate-800">
+                        <div className="text-[10px] text-slate-500 font-medium">EMD Amount</div>
+                        <div className="text-xs sm:text-sm font-bold text-slate-800 leading-tight mt-0.5">
                           ₹{Number(bid.emdAmount || 0).toLocaleString('en-IN')}
                         </div>
                       </div>
                     </div>
+
+                    {/* Status-Aware Bid / Assignment Highlight */}
+                    {isAssigned ? (
+                      <div className="px-3 py-2 rounded-lg bg-emerald-50 border border-emerald-200 text-[11px] space-y-0.5">
+                        <div className="text-emerald-800 font-extrabold">
+                          Work Order Assigned ✓
+                        </div>
+                        <div className="text-emerald-700 font-semibold truncate">
+                          To: {bid.awardedVendorName || 'Approved Partner'}
+                        </div>
+                        <div className="text-emerald-700 text-[10px] font-bold">
+                          Assigned Value: ₹
+                          {Number(
+                            bid.awardedAmount || bid.lowestBidAmount || bid.estimatedValue || 0
+                          ).toLocaleString('en-IN')}
+                        </div>
+                      </div>
+                    ) : isCancelled ? (
+                      <div className="px-3 py-2 rounded-lg bg-red-50 border border-red-200 text-[11px] font-bold text-red-700">
+                        Work Order Cancelled / Closed
+                      </div>
+                    ) : isUnderEval ? (
+                      <div className="px-3 py-2 rounded-lg bg-indigo-50 border border-indigo-200 text-[11px] space-y-0.5">
+                        <div className="text-indigo-800 font-extrabold">
+                          Bidding Closed • Under Evaluation
+                        </div>
+                        {bid.bidCount && bid.bidCount > 0 && bid.lowestBidAmount ? (
+                          <div className="text-indigo-700 font-semibold">
+                            Lowest Bid: ₹{Number(bid.lowestBidAmount).toLocaleString('en-IN')} (
+                            {bid.bidCount} {bid.bidCount === 1 ? 'bid' : 'bids'})
+                          </div>
+                        ) : (
+                          <div className="text-indigo-600 text-[10px]">
+                            {bid.bidCount || 0} bids received
+                          </div>
+                        )}
+                      </div>
+                    ) : bid.bidCount && bid.bidCount > 0 && bid.lowestBidAmount ? (
+                      <div className="px-2.5 py-1.5 rounded-lg bg-emerald-50 border border-emerald-200 text-[11px] flex items-center justify-between gap-1">
+                        <span className="text-emerald-700 font-bold">
+                          L1: ₹{Number(bid.lowestBidAmount).toLocaleString('en-IN')}
+                        </span>
+                        <span className="text-emerald-600 text-[10px] font-semibold">
+                          {bid.bidCount} {bid.bidCount === 1 ? 'bid' : 'bids'}
+                        </span>
+                      </div>
+                    ) : (
+                      <div className="px-2.5 py-1.5 rounded-lg bg-amber-50 border border-amber-200 text-[11px] font-bold text-amber-800">
+                        No Bids Yet — Be the First!
+                      </div>
+                    )}
+
+                    {/* Inline Quick Bid Update for Logged-in Vendor who Already Bid */}
+                    {!isAssigned && !isCancelled && !isUnderEval && bid.mySubmission && (
+                      <div className="px-2.5 py-1.5 rounded-lg bg-blue-50/90 border border-blue-200 space-y-1.5 text-[11px]">
+                        <div className="flex items-center justify-between gap-1">
+                          <span className="font-bold text-blue-900">
+                            Your Bid: ₹{Number(bid.mySubmission.totalAmount).toLocaleString('en-IN')}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              if (quickEditBidId === bid._id) {
+                                setQuickEditBidId(null);
+                                setQuickRateInput('');
+                              } else {
+                                setQuickEditBidId(bid._id);
+                                const singleQty =
+                                  bid.items?.length === 1 ? bid.items[0].quantity : 0;
+                                const existingRate =
+                                  bid.mySubmission?.itemQuotes?.[0]?.unitRate ||
+                                  (singleQty > 0
+                                    ? Math.round(
+                                        Number(bid.mySubmission?.totalAmount || 0) / singleQty
+                                      )
+                                    : Number(bid.mySubmission?.totalAmount || 0));
+                                setQuickRateInput(existingRate > 0 ? String(existingRate) : '');
+                              }
+                            }}
+                            className="font-extrabold text-[#bd171c] hover:underline cursor-pointer"
+                          >
+                            {quickEditBidId === bid._id ? 'Cancel' : 'Quick Update'}
+                          </button>
+                        </div>
+
+                        {quickEditBidId === bid._id && (
+                          <div className="space-y-1.5 pt-1 border-t border-blue-200/70">
+                            <div className="text-[10px] font-semibold text-blue-800">
+                              {bid.items?.length === 1
+                                ? `New Rate (${bid.items[0].unit}) × ${bid.items[0].quantity}:`
+                                : 'New Total Quote (₹):'}
+                            </div>
+                            <div className="flex items-center gap-1">
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  const cur = Number(quickRateInput || 0);
+                                  const step = cur > 10000 ? 500 : cur > 1000 ? 50 : cur > 100 ? 5 : 1;
+                                  setQuickRateInput(String(Math.max(1, cur - step)));
+                                }}
+                                className="px-2.5 py-1.5 rounded-lg border border-blue-300 bg-white hover:bg-blue-100 text-slate-800 text-xs font-extrabold cursor-pointer shrink-0"
+                                title="Decrease rate"
+                              >
+                                -
+                              </button>
+                              <input
+                                type="number"
+                                min={1}
+                                value={quickRateInput}
+                                onChange={(e) => setQuickRateInput(e.target.value)}
+                                placeholder={bid.items?.length === 1 ? `₹ / ${unitLabel}` : '₹ Total'}
+                                className="min-w-0 flex-1 px-2 py-1.5 rounded-lg border border-blue-300 bg-white text-xs font-bold text-center text-slate-900 focus:outline-none"
+                              />
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  const cur = Number(quickRateInput || 0);
+                                  const step = cur >= 10000 ? 500 : cur >= 1000 ? 50 : cur >= 100 ? 5 : 1;
+                                  setQuickRateInput(String(cur + step));
+                                }}
+                                className="px-2.5 py-1.5 rounded-lg border border-blue-300 bg-white hover:bg-blue-100 text-slate-800 text-xs font-extrabold cursor-pointer shrink-0"
+                                title="Increase rate"
+                              >
+                                +
+                              </button>
+                              <button
+                                type="button"
+                                disabled={quickSaving}
+                                onClick={() => handleQuickBidUpdate(bid)}
+                                className="px-3 py-1.5 rounded-lg bg-[#bd171c] hover:bg-[#991115] text-white text-[11px] font-bold cursor-pointer disabled:opacity-60 shrink-0"
+                              >
+                                {quickSaving ? '...' : 'Save'}
+                              </button>
+                            </div>
+                            {bid.items?.length === 1 && Number(quickRateInput) > 0 && (
+                              <div className="text-[10px] font-bold text-emerald-700">
+                                New Total: ₹
+                                {(Number(quickRateInput) * bid.items[0].quantity).toLocaleString(
+                                  'en-IN'
+                                )}
+                              </div>
+                            )}
+                          </div>
+                        )}
+                      </div>
+                    )}
 
                     {/* Mobile Date Line */}
                     <div className="sm:hidden text-[11px] font-bold">
@@ -558,11 +812,21 @@ function BidsDirectoryContent() {
                         href={`/bids/${bid._id}`}
                         className={`flex-1 inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl text-white text-xs font-bold transition shadow-sm ${
                           isAssigned
+                            ? 'bg-emerald-700 hover:bg-emerald-800'
+                            : isCancelled || isUnderEval
                             ? 'bg-[#0d2230] hover:bg-[#1a3346]'
                             : 'bg-[#9e221b] hover:bg-[#bd171c]'
                         }`}
                       >
-                        {isAssigned ? 'View Work Order' : 'View & Book Bid'}
+                        {isAssigned
+                          ? 'View Assigned Order'
+                          : isCancelled
+                          ? 'View Details'
+                          : isUnderEval
+                          ? 'View Evaluation'
+                          : bid.mySubmission
+                          ? 'Edit Full Bid'
+                          : 'View & Book Bid'}
                         <ArrowRight className="w-3.5 h-3.5" />
                       </Link>
                     </div>

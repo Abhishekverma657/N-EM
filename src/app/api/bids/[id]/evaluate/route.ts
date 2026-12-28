@@ -67,6 +67,12 @@ export async function POST(req: NextRequest, context: { params: Promise<{ id: st
           discussionNote: sub.onTableNotes,
         });
       }
+    } else if (decision === 'NOT_FIT') {
+      sub.status = 'NOT_FIT';
+      sub.shortlistedRank = undefined;
+      sub.disqualificationReason = reason || 'Marked Not Fit during On-Table Discussion';
+      if (reason) sub.onTableNotes = String(reason);
+      await sub.save();
     } else {
       sub.status = decision;
       sub.disqualificationReason = decision === 'TECH_DISQUALIFIED' ? reason : undefined;

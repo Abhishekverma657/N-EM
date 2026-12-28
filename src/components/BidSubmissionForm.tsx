@@ -23,6 +23,7 @@ import {
   SlidersHorizontal,
   Sparkles,
   Trash2,
+  X,
 } from 'lucide-react';
 import { DetailShimmer } from '@/components/Shimmer';
 import { toast } from '@/components/Toaster';
@@ -46,9 +47,109 @@ interface BidData {
   reservePrice?: number;
   emdAmount?: number;
   endDate?: string;
+  warrantyMonths?: number;
+  bidValidityDays?: number;
+  paymentTerms?: string;
   items: BidItem[];
   requiredDocs: string[];
   customFields?: { label: string; fieldType: 'text' | 'number' | 'yes_no'; required: boolean }[];
+}
+
+interface KycDoc {
+  docName: string;
+  fileKey: string;
+  fileUrl: string;
+}
+
+const DOC_STOP_WORDS = new Set([
+  'card',
+  'certificate',
+  'cert',
+  'document',
+  'documents',
+  'doc',
+  'docs',
+  'proof',
+  'copy',
+  'pdf',
+  'image',
+  'img',
+  'upload',
+  'file',
+  'registration',
+  'reg',
+  'number',
+  'no',
+  'scan',
+  'photo',
+  'valid',
+  'latest',
+  'self',
+  'attested',
+  'and',
+  'for',
+  'the',
+  'of',
+]);
+
+const DOC_CANONICAL_GROUPS: { key: string; patterns: RegExp[] }[] = [
+  { key: 'AADHAAR', patterns: [/aadhaa?r/i, /\badhar\b/i, /\buidai\b/i] },
+  { key: 'PAN', patterns: [/\bpan\b/i, /permanent\s*account/i] },
+  { key: 'GST', patterns: [/\bgst(in)?\b/i, /goods\s*(&|and)\s*services\s*tax/i] },
+  { key: 'MSME', patterns: [/\bmsme\b/i, /\budyam\b/i, /\budhyam\b/i, /\bmse\b/i] },
+  { key: 'BANK', patterns: [/cancelled\s*cheque/i, /\bcheque\b/i, /passbook/i, /bank\s*(details|proof|mandate)/i] },
+  { key: 'INCORPORATION', patterns: [/incorporation/i, /\bcin\b/i, /\bcoi\b/i, /partnership\s*deed/i] },
+  { key: 'ISO', patterns: [/\biso\b/i] },
+  { key: 'ITR', patterns: [/\bitr\b/i, /income\s*tax/i] },
+  { key: 'TURNOVER', patterns: [/turnover/i, /balance\s*sheet/i, /audited/i, /\bca\s*cert/i] },
+  { key: 'EXPERIENCE', patterns: [/experience/i, /work\s*order/i, /completion/i, /past\s*performance/i] },
+  { key: 'OEM', patterns: [/\boem\b/i, /authori[sz]ation/i, /dealership/i] },
+  { key: 'TRADE_LICENSE', patterns: [/trade\s*licen[cs]e/i, /shop\s*(and|&)\s*establishment/i, /gumasta/i] },
+  { key: 'EPF_ESI', patterns: [/\bepf\b/i, /\bpf\b/i, /\besi(c)?\b/i] },
+];
+
+function getCanonicalDocKey(name: string): string | null {
+  for (const grp of DOC_CANONICAL_GROUPS) {
+    if (grp.patterns.some((re) => re.test(name))) return grp.key;
+  }
+  return null;
+}
+
+function getMeaningfulTokens(name: string): string[] {
+  return name
+    .toLowerCase()
+    .split(/[^a-z0-9]+/)
+    .filter((t) => t.length >= 3 && !DOC_STOP_WORDS.has(t));
+}
+
+function findMatchingKycDoc(slotName: string, kycDocs: KycDoc[]): KycDoc | null {
+  if (!kycDocs || kycDocs.length === 0) return null;
+  const slotLower = slotName.trim().toLowerCase();
+
+  // 1. Exact case-insensitive match
+  const exact = kycDocs.find((kd) => kd.docName.trim().toLowerCase() === slotLower);
+  if (exact) return exact;
+
+  // 2. Canonical document type match (prevents Aadhaar <-> PAN or GST <-> MSME mismatch)
+  const slotGroup = getCanonicalDocKey(slotName);
+  if (slotGroup) {
+    const groupMatch = kycDocs.find((kd) => getCanonicalDocKey(kd.docName) === slotGroup);
+    return groupMatch || null;
+  }
+
+  // 3. Fallback: meaningful non-stopword token overlap (only if neither belongs to a conflicting canonical group)
+  const slotTokens = getMeaningfulTokens(slotName);
+  if (slotTokens.length === 0) return null;
+
+  for (const kd of kycDocs) {
+    if (getCanonicalDocKey(kd.docName)) continue; // don't match an ungrouped slot to a specific canonical KYC doc
+    const kdTokens = getMeaningfulTokens(kd.docName);
+    if (slotTokens.some((st) => kdTokens.some((kt) => kt === st || (st.length >= 4 && kt.includes(st)) || (kt.length >= 4 && st.includes(kt))))) {
+      return kd;
+    }
+  }
+
+  return null;
 }
 
 export default function BidSubmissionForm({
@@ -59,12 +160,27 @@ export default function BidSubmissionForm({
   mode: 'website' | 'dashboard';
 }) {
   const [bid, setBid] = useState<BidData | null>(null);
+  const [lowestBidAmount, setLowestBidAmount] = useState<number | null>(null);
+  const [submissionsCount, setSubmissionsCount] = useState(0);
+  const [existingQuoteAmount, setExistingQuoteAmount] = useState<number | null>(null);
   const [compliance, setCompliance] = useState<{ itemName: string; complied: boolean; remarks: string }[]>([]);
   const [itemQuotes, setItemQuotes] = useState<
     { itemName: string; unit: string; quantity: number; specs?: string; unitRate: number; lineTotal: number }[]
   >([]);
-  const [docs, setDocs] = useState<{ docName: string; fileReference: string; fileName?: string; isImage?: boolean }[]>([]);
-  const [profileKycDocs, setProfileKycDocs] = useState<{ docName: string; fileKey: string; fileUrl: string }[]>([]);
+  const [docs, setDocs] = useState<
+    {
+      docName: string;
+      fileReference: string;
+      fileName?: string;
+      isImage?: boolean;
+      source?: 'PROFILE' | 'UPLOADED';
+      savedToProfile?: boolean;
+    }[]
+  >([]);
+  const [profileKycDocs, setProfileKycDocs] = useState<KycDoc[]>([]);
+  const [profileVerificationStatus, setProfileVerificationStatus] = useState<string>('PENDING_VERIFICATION');
+  const [saveNewDocsToProfile, setSaveNewDocsToProfile] = useState(true);
+  const [previewDoc, setPreviewDoc] = useState<{ title: string; url: string; isImage?: boolean } | null>(null);
   const [customResponses, setCustomResponses] = useState<Record<string, string>>({});
   const [commercialRemarks, setCommercialRemarks] = useState('');
   const [declarationAccepted, setDeclarationAccepted] = useState(true);
@@ -85,7 +201,7 @@ export default function BidSubmissionForm({
   const [hsnSacCode, setHsnSacCode] = useState('');
   const [deliveryDays, setDeliveryDays] = useState('30');
   const [warrantyMonths, setWarrantyMonths] = useState('12');
-  const [taxPercent, setTaxPercent] = useState('18');
+  const [taxPercent, setTaxPercent] = useState('0');
   const [submitting, setSubmitting] = useState(false);
   const [submittedReceipt, setSubmittedReceipt] = useState<{
     id: string;
@@ -98,8 +214,31 @@ export default function BidSubmissionForm({
       fetch(`/api/bids/${bidId}`).then((r) => r.json()),
       fetch('/api/vendor/kyc').then((r) => (r.ok ? r.json() : { kycDocuments: [] })).catch(() => ({ kycDocuments: [] })),
     ]).then(([data, kycData]) => {
-      if (kycData?.kycDocuments) {
-        setProfileKycDocs(kycData.kycDocuments);
+      const kycList: KycDoc[] = kycData?.kycDocuments || [];
+      setProfileKycDocs(kycList);
+      if (kycData?.verificationStatus) {
+        setProfileVerificationStatus(kycData.verificationStatus);
+      }
+      setLowestBidAmount(typeof data.lowestBidAmount === 'number' ? data.lowestBidAmount : null);
+      setSubmissionsCount(Number(data.submissionsCount || 0));
+      const existingSub = data.mySubmission;
+      if (existingSub) {
+        setExistingQuoteAmount(Number(existingSub.raCurrentAmount ?? existingSub.totalAmount ?? 0) || null);
+        if (existingSub.financialAmount) {
+          setFinancialAmount(String(existingSub.financialAmount));
+        }
+        if (existingSub.commercialRemarks) {
+          setCommercialRemarks(existingSub.commercialRemarks);
+        }
+        if (existingSub.workPortfolioSummary) {
+          setWorkPortfolioSummary(existingSub.workPortfolioSummary);
+        }
+        if (Array.isArray(existingSub.portfolioLinks) && existingSub.portfolioLinks.length > 0) {
+          setPortfolioLinks(existingSub.portfolioLinks);
+        }
+        if (Array.isArray(existingSub.extraAttachments) && existingSub.extraAttachments.length > 0) {
+          setExtraAttachments(existingSub.extraAttachments);
+        }
       }
       if (data.bid) {
         setBid(data.bid);
@@ -110,21 +249,67 @@ export default function BidSubmissionForm({
             remarks: 'Complied as per NIMS Specifications',
           }))
         );
+        const existingItemQuotes: { itemName: string; unitRate: number; lineTotal: number }[] =
+          Array.isArray(existingSub?.itemQuotes) ? existingSub.itemQuotes : [];
         setItemQuotes(
-          data.bid.items.map((it: BidItem) => ({
-            itemName: it.name,
-            unit: it.unit,
-            quantity: it.quantity,
-            specs: it.specs,
-            unitRate: 0,
-            lineTotal: 0,
-          }))
+          data.bid.items.map((it: BidItem, idx: number) => {
+            const prevIq =
+              existingItemQuotes.find((q) => q.itemName === it.name) || existingItemQuotes[idx];
+            const unitRate = Number(prevIq?.unitRate || 0);
+            const lineTotal =
+              unitRate > 0 ? Math.round(unitRate * it.quantity) : Number(prevIq?.lineTotal || 0);
+            return {
+              itemName: it.name,
+              unit: it.unit,
+              quantity: it.quantity,
+              specs: it.specs,
+              unitRate,
+              lineTotal,
+            };
+          })
         );
+        const existingDocs: { docName: string; fileReference: string }[] = Array.isArray(
+          existingSub?.documents
+        )
+          ? existingSub.documents
+          : [];
         setDocs(
-          (data.bid.requiredDocs || []).map((d: string) => ({
-            docName: d,
-            fileReference: '',
-          }))
+          (data.bid.requiredDocs || []).map((d: string) => {
+            const prevDoc = existingDocs.find(
+              (ed) =>
+                ed.docName === d &&
+                ed.fileReference &&
+                !ed.fileReference.startsWith('Submitted on Profile')
+            );
+            const match = findMatchingKycDoc(d, kycList);
+            if (match) {
+              const href = getKycHref(match);
+              const isImage = /\.(png|jpe?g|webp|gif)(\?|$)/i.test(match.fileKey || match.fileUrl || '');
+              return {
+                docName: d,
+                fileReference: href,
+                fileName: `${match.docName} (from Profile KYC)`,
+                isImage,
+                source: 'PROFILE' as const,
+                savedToProfile: true,
+              };
+            }
+            if (prevDoc) {
+              const isImage = /\.(png|jpe?g|webp|gif)(\?|$)/i.test(prevDoc.fileReference);
+              return {
+                docName: d,
+                fileReference: prevDoc.fileReference,
+                fileName: 'Previously Uploaded',
+                isImage,
+                source: 'UPLOADED' as const,
+                savedToProfile: false,
+              };
+            }
+            return {
+              docName: d,
+              fileReference: '',
+            };
+          })
         );
       }
     });
@@ -134,7 +319,7 @@ export default function BidSubmissionForm({
     return kd.fileKey ? `/api/files?key=${encodeURIComponent(kd.fileKey)}` : kd.fileUrl;
   }
 
-  function applyKycDocToSlot(idx: number, kd: { docName: string; fileKey: string; fileUrl: string }) {
+  function applyKycDocToSlot(idx: number, kd: KycDoc) {
     const href = getKycHref(kd);
     const isImage = /\.(png|jpe?g|webp|gif)(\?|$)/i.test(kd.fileKey || kd.fileUrl || '');
     setDocs((prev) => {
@@ -144,6 +329,8 @@ export default function BidSubmissionForm({
         fileReference: href,
         fileName: `${kd.docName} (from Profile KYC)`,
         isImage,
+        source: 'PROFILE',
+        savedToProfile: true,
       };
       return copy;
     });
@@ -155,15 +342,15 @@ export default function BidSubmissionForm({
       return;
     }
     let matchedCount = 0;
+    let unmatchedCount = 0;
     setDocs((prev) =>
       prev.map((slot) => {
         if (slot.fileReference) return slot;
-        const slotTokens = slot.docName.toLowerCase().split(/[\s/&,-]+/).filter((t) => t.length >= 3);
-        const match =
-          profileKycDocs.find((kd) =>
-            slotTokens.some((tok) => kd.docName.toLowerCase().includes(tok))
-          ) || profileKycDocs[0];
-        if (!match) return slot;
+        const match = findMatchingKycDoc(slot.docName, profileKycDocs);
+        if (!match) {
+          unmatchedCount += 1;
+          return slot;
+        }
         matchedCount += 1;
         const href = getKycHref(match);
         const isImage = /\.(png|jpe?g|webp|gif)(\?|$)/i.test(match.fileKey || match.fileUrl || '');
@@ -172,14 +359,22 @@ export default function BidSubmissionForm({
           fileReference: href,
           fileName: `${match.docName} (from Profile KYC)`,
           isImage,
+          source: 'PROFILE' as const,
+          savedToProfile: true,
         };
       })
     );
-    toast.success(
-      matchedCount > 0
-        ? `Attached ${matchedCount} document(s) from your Profile KYC in 1 click!`
-        : 'All document slots are already filled.'
-    );
+    if (matchedCount > 0) {
+      toast.success(
+        `Matched & attached ${matchedCount} document(s) from Profile KYC.${
+          unmatchedCount > 0 ? ` ${unmatchedCount} extra doc(s) not in Profile — please upload below.` : ''
+        }`
+      );
+    } else if (unmatchedCount > 0) {
+      toast.info(`${unmatchedCount} required document(s) are not in your Profile KYC yet. Upload them below to save in Profile.`);
+    } else {
+      toast.success('All matching document slots are already filled.');
+    }
   }
 
   async function handleDocUpload(idx: number, file: File | undefined) {
@@ -196,6 +391,32 @@ export default function BidSubmissionForm({
         return;
       }
       const isImage = file.type.startsWith('image/') || /\.(png|jpe?g|webp|gif)$/i.test(file.name);
+      const slotDocName = docs[idx]?.docName || file.name;
+      let savedInProfile = false;
+
+      if (saveNewDocsToProfile && data.key && data.url) {
+        try {
+          const kycRes = await fetch('/api/vendor/kyc', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              docName: slotDocName,
+              fileKey: data.key,
+              fileUrl: data.url,
+            }),
+          });
+          if (kycRes.ok) {
+            const kycJson = await kycRes.json();
+            if (Array.isArray(kycJson.kycDocuments)) {
+              setProfileKycDocs(kycJson.kycDocuments);
+            }
+            savedInProfile = true;
+          }
+        } catch {
+          // Non-fatal: still attach to current bid even if profile sync fails
+        }
+      }
+
       setDocs((prev) => {
         const copy = [...prev];
         copy[idx] = {
@@ -203,10 +424,16 @@ export default function BidSubmissionForm({
           fileReference: data.url,
           fileName: data.fileName || file.name,
           isImage,
+          source: 'UPLOADED',
+          savedToProfile: savedInProfile,
         };
         return copy;
       });
-      toast.success(`${docs[idx]?.docName || 'Document'} uploaded successfully`);
+      toast.success(
+        savedInProfile
+          ? `${slotDocName} uploaded & saved to your Profile KYC for future tenders!`
+          : `${slotDocName} uploaded successfully`
+      );
     } finally {
       setUploadingIdx(null);
     }
@@ -307,8 +534,8 @@ export default function BidSubmissionForm({
   const backLabel = mode === 'dashboard' ? 'Back to Work Orders & Auctions' : 'Back to Work Order Details';
   const containerClass =
     mode === 'dashboard'
-      ? 'max-w-6xl mx-auto space-y-6'
-      : 'max-w-6xl mx-auto px-4 sm:px-6 py-8 space-y-6';
+      ? 'max-w-7xl mx-auto space-y-5'
+      : 'max-w-7xl mx-auto px-4 sm:px-6 py-6 space-y-5';
 
   if (submittedReceipt) {
     return (
@@ -514,113 +741,187 @@ export default function BidSubmissionForm({
             </div>
 
             {docs.length > 0 && (
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                {docs.map((d, idx) => (
-                  <div
-                    key={idx}
-                    className="p-4 rounded-xl border border-slate-200 bg-slate-50/60 flex flex-col justify-between gap-3"
-                  >
-                    <div className="space-y-2">
-                      <div className="flex items-start justify-between gap-2">
-                        <div className="text-xs font-bold text-slate-800">{d.docName}</div>
-                        {d.fileReference && (
-                          <button
-                            type="button"
-                            onClick={() =>
-                              setDocs((prev) => {
-                                const copy = [...prev];
-                                copy[idx] = { docName: copy[idx].docName, fileReference: '' };
-                                return copy;
-                              })
-                            }
-                            className="text-slate-400 hover:text-red-600 cursor-pointer"
-                            title="Remove file"
-                          >
-                            <Trash2 className="w-3.5 h-3.5" />
-                          </button>
-                        )}
-                      </div>
+              <div className="space-y-3.5">
+                {/* Profile Auto-Fill Status Summary + Save-to-Profile Toggle */}
+                <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 flex flex-wrap items-center justify-between gap-3 text-xs">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 font-bold">
+                      <CheckCircle2 className="w-3.5 h-3.5" />
+                      {docs.filter((d) => d.fileReference).length}/{docs.length} Ready
+                    </span>
+                    {profileVerificationStatus === 'VERIFIED' && (
+                      <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-blue-100 text-blue-800 font-bold">
+                        <ShieldCheck className="w-3.5 h-3.5" /> Verified Profile
+                      </span>
+                    )}
+                    {docs.some((d) => !d.fileReference) && (
+                      <span className="text-amber-700 font-semibold">
+                        {docs.filter((d) => !d.fileReference).length} extra doc(s) not in Profile — upload below
+                      </span>
+                    )}
+                  </div>
+                  <label className="inline-flex items-center gap-2 cursor-pointer font-semibold text-slate-700 select-none">
+                    <input
+                      type="checkbox"
+                      checked={saveNewDocsToProfile}
+                      onChange={(e) => setSaveNewDocsToProfile(e.target.checked)}
+                      className="rounded border-slate-300 text-[#bd171c] focus:ring-[#bd171c]"
+                    />
+                    Save newly uploaded docs to Profile KYC for future tenders
+                  </label>
+                </div>
 
-                      {d.fileReference ? (
-                        <div className="rounded-lg overflow-hidden border border-slate-200 bg-white">
-                          <a
-                            href={d.fileReference}
-                            target="_blank"
-                            rel="noreferrer"
-                            className="block relative group"
-                          >
-                            {d.isImage ? (
-                              <img
-                                src={d.fileReference}
-                                alt={d.docName}
-                                className="w-full h-36 object-cover group-hover:opacity-90 transition"
-                              />
-                            ) : (
-                              <iframe
-                                src={`${d.fileReference}#toolbar=0&navpanes=0`}
-                                title={d.docName}
-                                className="w-full h-36 border-0 bg-white pointer-events-none"
-                              />
-                            )}
-                          </a>
-                          <div className="px-2.5 py-1.5 flex items-center justify-between text-[11px] bg-slate-50 border-t border-slate-200">
-                            <span className="font-semibold text-emerald-700 truncate">
-                              {d.fileName || d.docName}
-                            </span>
-                            <a
-                              href={d.fileReference}
-                              target="_blank"
-                              rel="noreferrer"
-                              className="text-[#bd171c] font-bold shrink-0 hover:underline ml-2"
-                            >
-                              Open Full
-                            </a>
-                          </div>
-                        </div>
-                      ) : (
-                        <span className="text-[11px] text-slate-400 block">
-                          Optional if already uploaded in KYC
-                        </span>
-                      )}
+                {/* 1. Already Ready / Verified from Profile FIRST */}
+                {docs.some((d) => Boolean(d.fileReference)) && (
+                  <div className="space-y-2">
+                    <div className="text-[11px] font-bold uppercase tracking-wider text-emerald-700">
+                      Ready &amp; Verified ({docs.filter((d) => d.fileReference).length})
                     </div>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                      {docs.map((d, idx) => {
+                        if (!d.fileReference) return null;
+                        return (
+                          <div
+                            key={idx}
+                            className="px-3.5 py-2.5 rounded-xl border border-emerald-200 bg-emerald-50/25 flex items-center justify-between gap-2"
+                          >
+                            <div className="min-w-0 space-y-0.5">
+                              <div className="flex items-center gap-1.5">
+                                <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                                <span className="text-xs font-bold text-slate-800 truncate">
+                                  {d.docName}
+                                </span>
+                              </div>
+                              <div className="text-[10px] font-semibold text-emerald-700 truncate pl-5">
+                                {d.source === 'PROFILE'
+                                  ? profileVerificationStatus === 'VERIFIED'
+                                    ? 'Verified in Profile'
+                                    : 'Filled from Profile KYC'
+                                  : d.savedToProfile
+                                    ? 'Uploaded & Saved to Profile'
+                                    : 'Uploaded for This Bid'}
+                              </div>
+                            </div>
 
-                    <div className="space-y-2">
-                      {profileKycDocs.length > 0 && (
-                        <select
-                          defaultValue=""
-                          onChange={(e) => {
-                            const selected = profileKycDocs[Number(e.target.value)];
-                            if (selected) applyKycDocToSlot(idx, selected);
-                          }}
-                          className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white text-xs font-semibold text-slate-700 focus:outline-none focus:ring-1 focus:ring-[#bd171c]"
-                        >
-                          <option value="" disabled>
-                            ⚡ Pick from Profile KYC...
-                          </option>
-                          {profileKycDocs.map((kd, kIdx) => (
-                            <option key={kIdx} value={kIdx}>
-                              {kd.docName}
-                            </option>
-                          ))}
-                        </select>
-                      )}
-                      <label className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg border border-slate-300 bg-white hover:border-[#bd171c] text-xs font-semibold text-slate-700 cursor-pointer transition">
-                        {uploadingIdx === idx ? (
-                          <Loader2 className="w-3.5 h-3.5 animate-spin text-[#bd171c]" />
-                        ) : (
-                          <FileUp className="w-3.5 h-3.5 text-[#bd171c]" />
-                        )}
-                        {d.fileReference ? 'Replace File' : 'Upload New PDF / Image'}
-                        <input
-                          type="file"
-                          accept=".pdf,image/*"
-                          className="hidden"
-                          onChange={(e) => handleDocUpload(idx, e.target.files?.[0])}
-                        />
-                      </label>
+                            <div className="flex items-center gap-1.5 shrink-0">
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setPreviewDoc({
+                                    title: d.fileName || d.docName,
+                                    url: d.fileReference,
+                                    isImage: d.isImage,
+                                  })
+                                }
+                                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-white border border-slate-200 hover:border-[#bd171c] text-[11px] font-bold text-[#bd171c] transition cursor-pointer"
+                              >
+                                View
+                              </button>
+                              <label
+                                className="inline-flex items-center gap-1 px-2 py-1 rounded-md bg-white border border-slate-200 hover:border-slate-400 text-[11px] font-semibold text-slate-600 cursor-pointer transition"
+                                title="Replace File"
+                              >
+                                {uploadingIdx === idx ? (
+                                  <Loader2 className="w-3 h-3 animate-spin" />
+                                ) : (
+                                  'Replace'
+                                )}
+                                <input
+                                  type="file"
+                                  accept=".pdf,image/*"
+                                  className="hidden"
+                                  onChange={(e) => handleDocUpload(idx, e.target.files?.[0])}
+                                />
+                              </label>
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setDocs((prev) => {
+                                    const copy = [...prev];
+                                    copy[idx] = { docName: copy[idx].docName, fileReference: '' };
+                                    return copy;
+                                  })
+                                }
+                                className="p-1 text-slate-400 hover:text-red-600 cursor-pointer"
+                                title="Remove file"
+                              >
+                                <Trash2 className="w-3.5 h-3.5" />
+                              </button>
+                            </div>
+                          </div>
+                        );
+                      })}
                     </div>
                   </div>
-                ))}
+                )}
+
+                {/* 2. Pending / Extra Docs BELOW (Need Upload) */}
+                {docs.some((d) => !d.fileReference) && (
+                  <div className="space-y-2.5">
+                    <div className="text-[11px] font-bold uppercase tracking-wider text-amber-700">
+                      Upload Required ({docs.filter((d) => !d.fileReference).length})
+                    </div>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      {docs.map((d, idx) => {
+                        if (d.fileReference) return null;
+                        return (
+                          <div
+                            key={idx}
+                            className="p-3.5 rounded-xl border border-amber-200 bg-amber-50/30 flex flex-col justify-between gap-2.5"
+                          >
+                            <div className="space-y-1">
+                              <div className="flex items-center justify-between gap-2">
+                                <div className="text-xs font-bold text-slate-800">{d.docName}</div>
+                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800 shrink-0">
+                                  Upload Needed
+                                </span>
+                              </div>
+                              <p className="text-[11px] text-slate-500">
+                                Upload once — attaches to this bid &amp; saves to Profile.
+                              </p>
+                            </div>
+
+                            <div className="space-y-2">
+                              {profileKycDocs.length > 0 && (
+                                <select
+                                  defaultValue=""
+                                  onChange={(e) => {
+                                    const selected = profileKycDocs[Number(e.target.value)];
+                                    if (selected) applyKycDocToSlot(idx, selected);
+                                  }}
+                                  className="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-[11px] font-semibold text-slate-700 focus:outline-none focus:ring-1 focus:ring-[#bd171c]"
+                                >
+                                  <option value="" disabled>
+                                    ⚡ Pick manually from Profile KYC...
+                                  </option>
+                                  {profileKycDocs.map((kd, kIdx) => (
+                                    <option key={kIdx} value={kIdx}>
+                                      {kd.docName}
+                                    </option>
+                                  ))}
+                                </select>
+                              )}
+                              <label className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-[#232021] hover:bg-[#bd171c] text-xs font-bold text-white cursor-pointer transition">
+                                {uploadingIdx === idx ? (
+                                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                                ) : (
+                                  <FileUp className="w-3.5 h-3.5" />
+                                )}
+                                Upload PDF / Image
+                                <input
+                                  type="file"
+                                  accept=".pdf,image/*"
+                                  className="hidden"
+                                  onChange={(e) => handleDocUpload(idx, e.target.files?.[0])}
+                                />
+                              </label>
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
               </div>
             )}
 
@@ -882,94 +1183,112 @@ export default function BidSubmissionForm({
                 </div>
                 <div>
                   <h2 className="text-sm font-extrabold text-[#232021]">
-                    Step 3 — Sealed Financial Quote &amp; Rate Slider
+                    Step 3 — Your Bid Quote (All-Inclusive of GST)
                   </h2>
                   <p className="text-[11px] text-slate-500">
-                    Use the interactive slider, quick budget presets, or item-wise unit rates
+                    {itemQuotes.length > 0
+                      ? `Enter your rate ${itemQuotes[0].unit} — total calculates automatically as Rate × Quantity`
+                      : 'Enter your final all-inclusive quote amount'}
                   </p>
                 </div>
               </div>
               <span className="text-[11px] font-semibold bg-slate-100 text-slate-600 px-2.5 py-1 rounded-full">
-                Sealed &amp; Encrypted
+                {existingQuoteAmount !== null ? 'Update Mode' : 'Sealed & Encrypted'}
               </span>
             </div>
 
-            {/* Interactive Price Slider */}
-            <div className="p-4 sm:p-5 rounded-2xl bg-slate-50 border border-slate-200 space-y-3">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="text-xs font-bold text-[#232021]">
-                  Adjust Quote via Slider (Est. Budget: ₹{estBudget.toLocaleString('en-IN')})
+            {existingQuoteAmount !== null && (
+              <div className="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-900 flex flex-wrap items-center justify-between gap-2">
+                <span>
+                  <strong>Existing Bid Loaded:</strong> Your current submitted quote is{' '}
+                  <strong>₹{existingQuoteAmount.toLocaleString('en-IN')}</strong>. Update your
+                  rate below anytime while bidding is open.
+                </span>
+              </div>
+            )}
+
+            {/* Live Open Lowest-Price (L1) Indicator */}
+            <div className="p-4 rounded-2xl border flex flex-wrap items-center justify-between gap-3 bg-gradient-to-r from-slate-900 to-[#0d2230] text-white">
+              <div>
+                <div className="text-[11px] uppercase tracking-wider font-bold text-slate-300">
+                  Live Lowest Quote Status ({submissionsCount} Bid{submissionsCount === 1 ? '' : 's'})
                 </div>
-                {variancePct !== null && (
-                  <span
-                    className={`text-[11px] font-bold px-2.5 py-0.5 rounded-full ${
-                      variancePct >= 0
-                        ? 'bg-emerald-100 text-emerald-800'
-                        : 'bg-amber-100 text-amber-800'
-                    }`}
-                  >
-                    {variancePct >= 0
-                      ? `${variancePct}% Below Budget`
-                      : `${Math.abs(variancePct)}% Above Budget`}
-                  </span>
+                {lowestBidAmount !== null ? (
+                  <div className="text-base sm:text-lg font-extrabold text-emerald-300 mt-0.5">
+                    Current Lowest Bid (L1): ₹{lowestBidAmount.toLocaleString('en-IN')}{' '}
+                    <span className="text-xs font-medium text-slate-300">(incl. GST)</span>
+                  </div>
+                ) : (
+                  <div className="text-base font-extrabold text-amber-300 mt-0.5">
+                    No Bids Placed Yet — Be the First Bidder!
+                  </div>
                 )}
               </div>
-
-              <input
-                type="range"
-                min={sliderMin}
-                max={sliderMax}
-                step={sliderStep}
-                value={Math.min(sliderMax, Math.max(sliderMin, base || estBudget))}
-                onChange={(e) => {
-                  const val = Number(e.target.value);
-                  setFinancialAmount(String(val));
-                  if (itemQuotes.length === 1 && itemQuotes[0].quantity > 0) {
-                    const unitRate = Math.round(val / itemQuotes[0].quantity);
-                    setItemQuotes([
-                      {
-                        ...itemQuotes[0],
-                        unitRate,
-                        lineTotal: Math.round(unitRate * itemQuotes[0].quantity),
-                      },
-                    ]);
-                  }
-                }}
-                className="w-full accent-[#bd171c] cursor-pointer h-2 bg-slate-200 rounded-lg"
-              />
-
-              <div className="flex items-center justify-between text-[11px] font-semibold text-slate-500">
-                <span>₹{sliderMin.toLocaleString('en-IN')}</span>
-                <span>Est: ₹{estBudget.toLocaleString('en-IN')}</span>
-                <span>₹{sliderMax.toLocaleString('en-IN')}</span>
-              </div>
+              {lowestBidAmount !== null && lowestBidAmount > 100 && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    const targetInclGst = Math.max(100, Math.round(lowestBidAmount * 0.99));
+                    const taxMult = 1 + Number(taxPercent || 18) / 100;
+                    const baseTarget = Math.max(100, Math.round(targetInclGst / taxMult));
+                    setFinancialAmount(String(baseTarget));
+                    if (itemQuotes.length === 1 && itemQuotes[0].quantity > 0) {
+                      const unitRate = Math.round(baseTarget / itemQuotes[0].quantity);
+                      setItemQuotes([
+                        {
+                          ...itemQuotes[0],
+                          unitRate,
+                          lineTotal: Math.round(unitRate * itemQuotes[0].quantity),
+                        },
+                      ]);
+                    }
+                    toast.success(`Quote set to ₹${baseTarget.toLocaleString('en-IN')} + GST to beat L1!`);
+                  }}
+                  className="px-3.5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-extrabold cursor-pointer transition shrink-0"
+                >
+                  Beat L1 by 1%
+                </button>
+              )}
             </div>
 
+            {/* Clear How-To-Bid Basis Banner + Item Rate Entry */}
             {itemQuotes.length > 0 && (
-              <div className="space-y-2.5">
-                <div className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
-                  Parameter-Wise Rate Entry (Auto-calculates Base Quote)
+              <div className="space-y-3">
+                <div className="px-4 py-2.5 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-950 font-semibold flex flex-wrap items-center justify-between gap-2">
+                  <span>
+                    Bidding Basis: <strong>{itemQuotes[0].unit}</strong> (Quantity:{' '}
+                    <strong>{itemQuotes[0].quantity.toLocaleString('en-IN')}</strong>) — Enter your{' '}
+                    <strong>All-Inclusive Rate {itemQuotes[0].unit}</strong> below.
+                  </span>
+                  <span className="text-[11px] font-bold text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded-full">
+                    GST &amp; Terms Included
+                  </span>
                 </div>
+
                 <div className="space-y-2.5">
                   {itemQuotes.map((iq, idx) => (
                     <div
                       key={idx}
-                      className="grid grid-cols-1 sm:grid-cols-12 gap-3 items-center p-3.5 rounded-xl bg-slate-50 border border-slate-200 text-xs"
+                      className="grid grid-cols-1 sm:grid-cols-12 gap-3 items-center p-4 rounded-xl bg-slate-50 border border-slate-200 text-xs"
                     >
                       <div className="sm:col-span-5">
                         <div className="font-bold text-slate-900">{iq.itemName}</div>
                         {iq.specs && (
-                          <div className="text-[11px] text-slate-500 line-clamp-1">{iq.specs}</div>
+                          <div className="text-[11px] text-slate-500 line-clamp-2 mt-0.5">{iq.specs}</div>
                         )}
                       </div>
-                      <div className="sm:col-span-2 font-semibold text-slate-700">
-                        {iq.quantity} {iq.unit}
+                      <div className="sm:col-span-2 font-bold text-slate-700">
+                        {iq.quantity.toLocaleString('en-IN')} {iq.unit}
                       </div>
                       <div className="sm:col-span-3">
+                        <label className="block text-[10px] font-bold text-slate-500 mb-1">
+                          Your Rate ({iq.unit}) *
+                        </label>
                         <input
                           type="number"
-                          min={0}
-                          placeholder={`Rate / ${iq.unit}`}
+                          min={1}
+                          required
+                          placeholder={`₹ / ${iq.unit}`}
                           value={iq.unitRate || ''}
                           onChange={(e) => {
                             const rate = Number(e.target.value || 0);
@@ -981,13 +1300,16 @@ export default function BidSubmissionForm({
                             };
                             setItemQuotes(copy);
                             const sum = copy.reduce((acc, item) => acc + item.lineTotal, 0);
-                            if (sum > 0) setFinancialAmount(String(sum));
+                            setFinancialAmount(sum > 0 ? String(sum) : '');
                           }}
-                          className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white text-xs font-semibold focus:outline-none focus:ring-1 focus:ring-[#bd171c]"
+                          className="w-full px-3 py-2.5 rounded-lg border-2 border-slate-300 bg-white text-sm font-extrabold text-[#232021] focus:outline-none focus:border-[#bd171c]"
                         />
                       </div>
-                      <div className="sm:col-span-2 text-right font-extrabold text-[#bd171c]">
-                        ₹{iq.lineTotal.toLocaleString('en-IN')}
+                      <div className="sm:col-span-2 text-right">
+                        <div className="text-[10px] font-semibold text-slate-500">Total</div>
+                        <div className="text-sm font-extrabold text-[#bd171c]">
+                          ₹{iq.lineTotal.toLocaleString('en-IN')}
+                        </div>
                       </div>
                     </div>
                   ))}
@@ -998,120 +1320,42 @@ export default function BidSubmissionForm({
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
                 <label className="block text-xs font-semibold text-slate-700 mb-1">
-                  Base Quote in ₹ (excl. GST) *
+                  Total All-Inclusive Quote in ₹ (incl. GST) *
                 </label>
                 <input
                   type="number"
                   required
                   min={1}
+                  readOnly={itemQuotes.length > 0}
                   value={financialAmount}
                   onChange={(e) => setFinancialAmount(e.target.value)}
-                  placeholder="e.g. 2850000"
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-bold focus:outline-none focus:ring-1 focus:ring-[#bd171c]"
+                  placeholder={itemQuotes.length > 0 ? 'Auto-calculated from Rate × Qty' : 'e.g. 950000'}
+                  className={`w-full px-3.5 py-2.5 rounded-xl border text-sm font-extrabold focus:outline-none ${
+                    itemQuotes.length > 0
+                      ? 'border-slate-200 bg-slate-100 text-[#bd171c] cursor-not-allowed'
+                      : 'border-slate-300 bg-white text-[#232021] focus:ring-1 focus:ring-[#bd171c]'
+                  }`}
                 />
+                <p className="text-[11px] text-slate-500 mt-1">
+                  {itemQuotes.length > 0
+                    ? 'Auto-calculated from your unit rate above (inclusive of GST).'
+                    : 'All quoted prices are inclusive of GST & Admin terms.'}
+                </p>
               </div>
 
               <div>
                 <label className="block text-xs font-semibold text-slate-700 mb-1">
-                  GST Slab (%)
-                </label>
-                <div className="flex flex-wrap gap-1.5">
-                  {[0, 5, 12, 18, 28].map((slab) => (
-                    <button
-                      key={slab}
-                      type="button"
-                      onClick={() => setTaxPercent(String(slab))}
-                      className={`px-3 py-2 rounded-xl border text-xs font-bold cursor-pointer transition ${
-                        Number(taxPercent) === slab
-                          ? 'bg-[#232021] text-white border-[#232021]'
-                          : 'bg-white text-slate-700 border-slate-300 hover:border-[#bd171c]'
-                      }`}
-                    >
-                      {slab}%
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">
-                  Rebate / Discount (%)
-                </label>
-                <input
-                  type="number"
-                  min={0}
-                  max={90}
-                  value={discountPercent}
-                  onChange={(e) => setDiscountPercent(e.target.value)}
-                  placeholder="0"
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-semibold focus:outline-none focus:ring-1 focus:ring-[#bd171c]"
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">
-                  Freight / Installation Charges (₹)
-                </label>
-                <input
-                  type="number"
-                  min={0}
-                  value={freightCharges}
-                  onChange={(e) => setFreightCharges(e.target.value)}
-                  placeholder="0"
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-semibold focus:outline-none focus:ring-1 focus:ring-[#bd171c]"
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">
-                  HSN / SAC Code (Optional)
-                </label>
-                <input
-                  type="text"
-                  value={hsnSacCode}
-                  onChange={(e) => setHsnSacCode(e.target.value)}
-                  placeholder="e.g. 9954 or 9018"
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs font-semibold focus:outline-none focus:ring-1 focus:ring-[#bd171c]"
-                />
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">
-                    Delivery (Days)
-                  </label>
-                  <input
-                    type="number"
-                    min={1}
-                    value={deliveryDays}
-                    onChange={(e) => setDeliveryDays(e.target.value)}
-                    className="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-xs font-semibold focus:outline-none focus:ring-1 focus:ring-[#bd171c]"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">
-                    Warranty / DLP (Mo)
-                  </label>
-                  <input
-                    type="number"
-                    min={0}
-                    value={warrantyMonths}
-                    onChange={(e) => setWarrantyMonths(e.target.value)}
-                    className="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-xs font-semibold focus:outline-none focus:ring-1 focus:ring-[#bd171c]"
-                  />
-                </div>
-              </div>
-
-              <div className="sm:col-span-2">
-                <label className="block text-xs font-semibold text-slate-700 mb-1">
-                  Commercial Terms / Freight &amp; Installation Remarks
+                  Commercial Remarks (Optional)
                 </label>
                 <input
                   value={commercialRemarks}
                   onChange={(e) => setCommercialRemarks(e.target.value)}
-                  placeholder="e.g. FOR NIMS Hospital Jaipur, inclusive of freight, insurance, installation & commissioning"
+                  placeholder="e.g. All-inclusive FOR NIMS Hospital Jaipur as per Admin specs"
                   className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs focus:outline-none focus:ring-1 focus:ring-[#bd171c]"
                 />
+                <p className="text-[11px] text-slate-500 mt-1">
+                  Warranty ({bid.warrantyMonths ?? 12} Mo), Delivery &amp; Validity ({bid.bidValidityDays ?? 90} Days) are controlled by Admin.
+                </p>
               </div>
             </div>
 
@@ -1148,30 +1392,22 @@ export default function BidSubmissionForm({
                   <strong className="text-slate-900">{portfolioCount}</strong>
                 </div>
                 <div className="border-t border-slate-100 pt-2.5 flex justify-between text-slate-600">
-                  <span>Base Quote</span>
-                  <strong className="text-slate-900">₹{base.toLocaleString('en-IN')}</strong>
+                  <span>Tax &amp; Terms</span>
+                  <strong className="text-emerald-700">GST Inclusive (Admin Set)</strong>
                 </div>
-                {discountAmt > 0 && (
-                  <div className="flex justify-between text-emerald-700">
-                    <span>Discount ({discPct}%)</span>
-                    <strong>-₹{discountAmt.toLocaleString('en-IN')}</strong>
-                  </div>
-                )}
-                {freight > 0 && (
-                  <div className="flex justify-between text-slate-600">
-                    <span>Freight / Installation</span>
-                    <strong className="text-slate-900">+₹{freight.toLocaleString('en-IN')}</strong>
-                  </div>
-                )}
                 <div className="flex justify-between text-slate-600">
-                  <span>GST ({tax}%)</span>
-                  <strong className="text-slate-900">₹{gstAmount.toLocaleString('en-IN')}</strong>
+                  <span>Bid Validity</span>
+                  <strong className="text-slate-900">{bid.bidValidityDays ?? 90} Days</strong>
+                </div>
+                <div className="flex justify-between text-slate-600">
+                  <span>Warranty / DLP</span>
+                  <strong className="text-slate-900">{bid.warrantyMonths ?? 12} Months</strong>
                 </div>
               </div>
 
               <div className="bg-gradient-to-br from-slate-50 to-red-50/50 rounded-xl p-4 border border-slate-200">
                 <div className="text-[11px] font-semibold text-slate-500">
-                  Total Sealed Bid Value (incl. GST)
+                  Total All-Inclusive Bid Value (incl. GST)
                 </div>
                 <div className="text-2xl font-extrabold text-[#bd171c] mt-0.5">
                   ₹{total.toLocaleString('en-IN')}
@@ -1205,7 +1441,13 @@ export default function BidSubmissionForm({
                 ) : (
                   <Lock className="w-4 h-4" />
                 )}
-                {submitting ? 'Booking & Sealing Bid...' : 'Book & Seal Bid'}
+                {submitting
+                  ? existingQuoteAmount !== null
+                    ? 'Updating Bid...'
+                    : 'Booking & Sealing Bid...'
+                  : existingQuoteAmount !== null
+                    ? 'Update & Save Bid'
+                    : 'Book & Seal Bid'}
               </button>
 
               <p className="text-[11px] text-slate-400 text-center leading-relaxed">
@@ -1215,6 +1457,59 @@ export default function BidSubmissionForm({
           </div>
         </div>
       </form>
+
+      {/* In-Page Document Preview Popup Modal */}
+      {previewDoc && (
+        <div
+          className="fixed inset-0 z-50 bg-black/70 backdrop-blur-xs flex items-center justify-center p-4"
+          onClick={() => setPreviewDoc(null)}
+        >
+          <div
+            className="bg-white rounded-2xl max-w-4xl w-full max-h-[90vh] flex flex-col overflow-hidden shadow-2xl border border-slate-200"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="px-5 py-3.5 bg-[#232021] text-white flex items-center justify-between gap-3">
+              <div className="flex items-center gap-2 min-w-0">
+                <FileText className="w-4 h-4 text-[#e5b64a] shrink-0" />
+                <span className="text-sm font-bold truncate">{previewDoc.title}</span>
+              </div>
+              <div className="flex items-center gap-2 shrink-0">
+                <a
+                  href={previewDoc.url}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-xs font-semibold text-white transition"
+                >
+                  Open in Tab <ExternalLink className="w-3 h-3" />
+                </a>
+                <button
+                  type="button"
+                  onClick={() => setPreviewDoc(null)}
+                  className="p-1.5 rounded-lg hover:bg-white/10 text-white cursor-pointer"
+                  aria-label="Close preview"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+            </div>
+            <div className="flex-1 bg-slate-100 overflow-auto flex items-center justify-center p-4 min-h-[60vh]">
+              {previewDoc.isImage ? (
+                <img
+                  src={previewDoc.url}
+                  alt={previewDoc.title}
+                  className="max-w-full max-h-[75vh] object-contain rounded-lg shadow-sm bg-white"
+                />
+              ) : (
+                <iframe
+                  src={previewDoc.url}
+                  title={previewDoc.title}
+                  className="w-full h-[75vh] rounded-lg border border-slate-200 bg-white"
+                />
+              )}
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

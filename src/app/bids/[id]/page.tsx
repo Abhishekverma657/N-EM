@@ -78,6 +78,7 @@ export default function BidDetailPage() {
   const [user, setUser] = useState<CurrentUser | null>(null);
   const [mySubmission, setMySubmission] = useState<{ status: string; totalAmount: number } | null>(null);
   const [submissionsCount, setSubmissionsCount] = useState(0);
+  const [lowestBidAmount, setLowestBidAmount] = useState<number | null>(null);
   const [question, setQuestion] = useState('');
   const [msg, setMsg] = useState('');
   const [loading, setLoading] = useState(true);
@@ -94,6 +95,7 @@ export default function BidDetailPage() {
       setBid(bidData.bid || null);
       setMySubmission(bidData.mySubmission || null);
       setSubmissionsCount(bidData.submissionsCount || 0);
+      setLowestBidAmount(typeof bidData.lowestBidAmount === 'number' ? bidData.lowestBidAmount : null);
       setUser(meData.user || null);
     } finally {
       setLoading(false);
@@ -302,6 +304,18 @@ export default function BidDetailPage() {
                   <span className="text-slate-500">Total Bids Received</span>
                   <span className="font-bold text-slate-900">{submissionsCount}</span>
                 </div>
+                <div className="flex justify-between items-center py-1.5 border-b border-slate-100">
+                  <span className="text-slate-500">Current Lowest Bid (L1)</span>
+                  {lowestBidAmount !== null ? (
+                    <span className="font-extrabold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 rounded-full text-xs">
+                      ₹{lowestBidAmount.toLocaleString('en-IN')}
+                    </span>
+                  ) : (
+                    <span className="font-bold text-amber-700 bg-amber-50 border border-amber-200 px-2.5 py-0.5 rounded-full text-xs">
+                      Be the First Bidder!
+                    </span>
+                  )}
+                </div>
                 <div className="flex justify-between py-1.5 border-b border-slate-100">
                   <span className="text-slate-500">Min Turnover</span>
                   <span className="font-bold text-slate-900">
@@ -331,13 +345,13 @@ export default function BidDetailPage() {
               </div>
 
               <div className="space-y-2.5 pt-1">
-                {bid.status === 'LIVE' && (!user || user.role === 'VENDOR') && (
+                {(bid.status === 'LIVE' || bid.status === 'RA_LIVE') && (!user || user.role === 'VENDOR') && (
                   <Link
                     href={user ? `/bids/${bid._id}/submit` : `/login?redirect=/bids/${bid._id}/submit`}
                     className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-[#9e221b] hover:bg-[#bd171c] text-white text-xs sm:text-sm font-bold transition shadow-sm"
                   >
                     <Gavel className="w-4 h-4" />
-                    {mySubmission ? 'Update Booked Bid' : 'Book / Submit Bid'}
+                    {mySubmission ? 'Update / Lower Bid' : 'Book / Submit Bid'}
                   </Link>
                 )}
 

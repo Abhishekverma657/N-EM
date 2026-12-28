@@ -131,7 +131,7 @@ export default function CompletedProjectsPage() {
   return (
     <div className="bg-[#f4f6f9] min-h-screen">
       {/* Visual Hero Banner with NIMS Infrastructure Photo */}
-      <section className="relative -mt-px overflow-hidden bg-[#0d2230] text-white border-b-4 border-[#bd171c]">
+      <section className="relative -mt-px overflow-hidden bg-[#0d2230] text-white border-b-4 border-[#bd171c] min-h-[240px] sm:min-h-[300px] lg:min-h-[330px] flex items-center">
         <img
           src="/images/nims-hero-infra.jpg"
           alt="NIMS Hospital Infrastructure"
@@ -139,7 +139,7 @@ export default function CompletedProjectsPage() {
         />
         <div className="absolute inset-0 bg-gradient-to-r from-[#0d2230]/95 via-[#0d2230]/80 to-[#0d2230]/55" />
 
-        <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 py-12 sm:py-14 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+        <div className="relative z-10 w-full max-w-7xl mx-auto px-4 sm:px-6 py-8 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
           <div className="lg:col-span-8 space-y-3">
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/15 backdrop-blur-xs text-[#e5b64a] text-xs font-bold border border-white/15">
               <Sparkles className="w-3.5 h-3.5" />

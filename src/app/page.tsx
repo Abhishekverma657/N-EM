@@ -545,6 +545,54 @@ export default function HomePage() {
           </div>
         </div>
       </section>
+
+      {/* Participating Institutions & Hospitals Marquee (Homepage Only) */}
+      <section className="bg-white py-10 border-t border-slate-200 overflow-hidden">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 text-center mb-7">
+          <span className="inline-block px-3 py-1 rounded-full bg-red-50 border border-red-100 text-[#bd171c] text-[11px] font-bold uppercase tracking-wider mb-2">
+            Participating Campuses &amp; Hospitals
+          </span>
+          <h2 className="text-xl sm:text-2xl font-extrabold text-[#232021]">
+            Our Participating Hospitals &amp; Medical Institutions
+          </h2>
+          <p className="text-xs sm:text-sm text-slate-500 mt-1">
+            Healthcare &amp; medical campuses procuring transparently through NeM
+          </p>
+        </div>
+
+        <div className="relative w-full overflow-hidden py-2">
+          <div className="pointer-events-none absolute inset-y-0 left-0 w-16 sm:w-28 bg-gradient-to-r from-white to-transparent z-10" />
+          <div className="pointer-events-none absolute inset-y-0 right-0 w-16 sm:w-28 bg-gradient-to-l from-white to-transparent z-10" />
+
+          <div className="animate-marquee">
+            {[0, 1].map((trackIdx) => (
+              <div key={trackIdx} className="flex shrink-0 items-center gap-16 pr-16">
+                {[
+                  { src: '/images/partners/partner-1.jpg', alt: 'Dr B.S. Tomar Institute of Medical Sciences & Research' },
+                  { src: '/images/partners/partner-3.jpg', alt: 'NIMS Hospital — A Unit of NIMS University' },
+                  { src: '/images/partners/partner-5.png', alt: 'Balvir Singh Tomar Institute of Medical Sciences, Research & Hospital' },
+                  { src: '/images/partners/partner-4.png', alt: 'Dr B.S. Tomar Institute — Jagatpura, Jaipur' },
+                  { src: '/images/partners/partner-2.png', alt: 'BST Institute Emblem' },
+                  { src: '/images/partners/partner-6.avif', alt: 'NIMS Group Institution' },
+                  { src: '/images/partners/partner-1.jpg', alt: 'Dr B.S. Tomar Institute of Medical Sciences & Research' },
+                  { src: '/images/partners/partner-3.jpg', alt: 'NIMS Hospital — A Unit of NIMS University' },
+                  { src: '/images/partners/partner-5.png', alt: 'Balvir Singh Tomar Institute of Medical Sciences, Research & Hospital' },
+                  { src: '/images/partners/partner-4.png', alt: 'Dr B.S. Tomar Institute — Jagatpura, Jaipur' },
+                  { src: '/images/partners/partner-2.png', alt: 'BST Institute Emblem' },
+                  { src: '/images/partners/partner-6.avif', alt: 'NIMS Group Institution' },
+                ].map((item, idx) => (
+                  <img
+                    key={`${trackIdx}-${idx}`}
+                    src={item.src}
+                    alt={item.alt}
+                    className="h-12 sm:h-14 w-auto max-w-[240px] object-contain shrink-0 select-none"
+                  />
+                ))}
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
     </div>
   );
 }

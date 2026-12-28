@@ -79,6 +79,8 @@ export default function CategoriesPage() {
               <div className="absolute inset-y-0 left-0 w-16 bg-gradient-to-r from-black/20 to-transparent" />
             </div>
           </div>
+          {/* Soft Dark Overlay to tone down background photos */}
+          <div className="absolute inset-0 bg-gradient-to-b from-[#0d2230]/55 via-[#0d2230]/40 to-[#0d2230]/60" />
 
           {/* Centered Emblem & Badge on Banner */}
           <div className="relative z-10 flex flex-col items-center text-center px-4 py-6">

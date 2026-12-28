@@ -3,6 +3,7 @@ import bcrypt from 'bcryptjs';
 import { connectDB, isMongoConfigured } from '@/lib/mongodb';
 import User from '@/models/User';
 import Bid from '@/models/Bid';
+import Submission from '@/models/Submission';
 import AuditLog from '@/models/AuditLog';
 import { DEMO_BIDS } from '@/lib/demo-data';
 
@@ -62,45 +63,53 @@ export async function POST() {
       });
     }
 
+    // Clear old bids, submissions, and audit logs for a clean reset while keeping user accounts
+    await Promise.all([
+      Bid.deleteMany({}),
+      Submission.deleteMany({}),
+      AuditLog.deleteMany({}),
+    ]);
+
     let insertedBids = 0;
     for (const demo of DEMO_BIDS) {
-      const exists = await Bid.findOne({ bidNumber: demo.bidNumber });
-      if (!exists) {
-        await Bid.create({
-          bidNumber: demo.bidNumber,
-          title: demo.title,
-          category: demo.category,
-          department: demo.department,
-          bidType: demo.bidType,
-          status: demo.status,
-          estimatedValue: demo.estimatedValue,
-          emdAmount: demo.emdAmount,
-          startDate: new Date(demo.startDate),
-          endDate: new Date(demo.endDate),
-          raEnabled: demo.raEnabled,
-          raMinDecrement: demo.raMinDecrement,
-          raAutoExtendMinutes: demo.raAutoExtendMinutes,
-          items: demo.items,
-          consignees: demo.consignees,
-          requiredDocs: demo.requiredDocs,
-          termsAndConditions: demo.termsAndConditions,
-          corrigendums: demo.corrigendums.map((c) => ({
-            ...c,
-            createdAt: new Date(c.createdAt),
-          })),
-          queries: demo.queries.map((q) => ({
-            vendorId: 'seed',
-            vendorName: q.vendorName,
-            question: q.question,
-            reply: q.reply,
-            createdAt: new Date(q.createdAt),
-          })),
-          awardedVendorName: demo.awardedVendorName,
-          awardedAmount: demo.awardedAmount,
-          createdBy: String(admin._id),
-        });
-        insertedBids++;
-      }
+      await Bid.create({
+        bidNumber: demo.bidNumber,
+        title: demo.title,
+        category: demo.category,
+        department: demo.department,
+        bidType: demo.bidType,
+        status: demo.status,
+        estimatedValue: demo.estimatedValue,
+        emdAmount: demo.emdAmount,
+        startDate: new Date(demo.startDate),
+        endDate: new Date(demo.endDate),
+        raEnabled: demo.raEnabled,
+        raMinDecrement: demo.raMinDecrement,
+        raAutoExtendMinutes: demo.raAutoExtendMinutes,
+        items: demo.items,
+        consignees: demo.consignees,
+        requiredDocs: demo.requiredDocs,
+        tenderImages: demo.tenderImages || [],
+        warrantyMonths: demo.warrantyMonths ?? 12,
+        bidValidityDays: demo.bidValidityDays ?? 90,
+        paymentTerms: demo.paymentTerms || '100% within 30 days after inspection and acceptance.',
+        termsAndConditions: demo.termsAndConditions,
+        corrigendums: demo.corrigendums.map((c) => ({
+          ...c,
+          createdAt: new Date(c.createdAt),
+        })),
+        queries: demo.queries.map((q) => ({
+          vendorId: 'seed',
+          vendorName: q.vendorName,
+          question: q.question,
+          reply: q.reply,
+          createdAt: new Date(q.createdAt),
+        })),
+        awardedVendorName: demo.awardedVendorName,
+        awardedAmount: demo.awardedAmount,
+        createdBy: String(admin._id),
+      });
+      insertedBids++;
     }
 
     await AuditLog.create({

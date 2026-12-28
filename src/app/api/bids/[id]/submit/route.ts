@@ -34,7 +34,7 @@ export async function POST(req: NextRequest, context: { params: Promise<{ id: st
     if (!bid) {
       return NextResponse.json({ error: 'Bid not found.' }, { status: 404 });
     }
-    if (bid.status !== 'LIVE') {
+    if (bid.status !== 'LIVE' && bid.status !== 'RA_LIVE') {
       return NextResponse.json(
         { error: `Bid is not accepting submissions (current status: ${bid.status}).` },
         { status: 400 }
@@ -46,7 +46,7 @@ export async function POST(req: NextRequest, context: { params: Promise<{ id: st
 
     const body = await req.json();
     const financialAmount = Number(body.financialAmount);
-    const taxPercent = Number(body.taxPercent ?? 18);
+    const taxPercent = Number(body.taxPercent ?? 0);
     if (!financialAmount || financialAmount <= 0) {
       return NextResponse.json({ error: 'Valid financial bid amount is required.' }, { status: 400 });
     }
@@ -82,6 +82,11 @@ export async function POST(req: NextRequest, context: { params: Promise<{ id: st
       existing.financialAmount = financialAmount;
       existing.taxPercent = taxPercent;
       existing.totalAmount = totalAmount;
+      if (bid.status === 'RA_LIVE' || existing.raCurrentAmount) {
+        existing.raCurrentAmount = totalAmount;
+        existing.raHistory = existing.raHistory || [];
+        existing.raHistory.push({ amount: totalAmount, timestamp: new Date() });
+      }
       existing.vendorVerificationAtSubmit = isPending ? 'PENDING_VERIFICATION' : 'VERIFIED';
       existing.status = submissionStatus;
       submission = await existing.save();
