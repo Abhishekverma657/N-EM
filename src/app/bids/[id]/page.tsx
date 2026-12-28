@@ -195,15 +195,38 @@ export default function BidDetailPage() {
                   <div className="font-bold text-slate-900 mt-0.5">{bid.category}</div>
                 </div>
                 <div>
-                  <div className="text-xs text-slate-400">Estimated Value</div>
+                  <div className="text-xs text-slate-400">Estimated Budget (Est. Value)</div>
                   <div className="font-bold text-slate-900 mt-0.5">
                     ₹{Number(bid.estimatedValue || 0).toLocaleString('en-IN')}
                   </div>
+                  {bid.items?.length > 0 &&
+                    Number(bid.estimatedValue || 0) > 0 &&
+                    bid.items.reduce((a, i) => a + Number(i.quantity || 0), 0) > 0 && (
+                      <div className="text-[11px] font-semibold text-slate-500 mt-0.5">
+                        Basis: ~₹
+                        {Math.round(
+                          Number(bid.estimatedValue) /
+                            bid.items.reduce((a, i) => a + Number(i.quantity || 0), 0)
+                        ).toLocaleString('en-IN')}{' '}
+                        / {bid.items[0].unit} (Total:{' '}
+                        {bid.items
+                          .reduce((a, i) => a + Number(i.quantity || 0), 0)
+                          .toLocaleString('en-IN')}
+                        )
+                      </div>
+                    )}
                 </div>
                 <div>
-                  <div className="text-xs text-slate-400">EMD Amount</div>
+                  <div className="text-xs text-slate-400">Earnest Money Deposit (EMD)</div>
                   <div className="font-bold text-slate-900 mt-0.5">
                     ₹{Number(bid.emdAmount || 0).toLocaleString('en-IN')}
+                  </div>
+                  <div className="text-[11px] font-semibold text-slate-500 mt-0.5">
+                    {Number(bid.emdAmount || 0) > 0 && Number(bid.estimatedValue || 0) > 0
+                      ? `${((Number(bid.emdAmount) / Number(bid.estimatedValue)) * 100)
+                          .toFixed(1)
+                          .replace(/\.0$/, '')}% Refundable Security Deposit`
+                      : 'No EMD Required'}
                   </div>
                 </div>
                 <div>

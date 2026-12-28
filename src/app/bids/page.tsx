@@ -619,16 +619,37 @@ function BidsDirectoryContent() {
                     {/* Side-by-side Value Summary */}
                     <div className="grid grid-cols-2 gap-2">
                       <div>
-                        <div className="text-[10px] text-slate-500 font-medium">Est. Value</div>
+                        <div className="text-[10px] text-slate-500 font-medium">
+                          Estimated Value
+                        </div>
                         <div className="text-sm sm:text-base font-extrabold text-[#0f172a] leading-tight">
                           ₹{Number(bid.estimatedValue || 0).toLocaleString('en-IN')}
                         </div>
+                        {totalQty > 0 && Number(bid.estimatedValue || 0) > 0 && (
+                          <div className="text-[10px] font-semibold text-slate-500 mt-0.5">
+                            ~₹{Math.round(Number(bid.estimatedValue) / totalQty).toLocaleString('en-IN')} / {unitLabel}
+                          </div>
+                        )}
                       </div>
                       <div>
-                        <div className="text-[10px] text-slate-500 font-medium">EMD Amount</div>
+                        <div className="text-[10px] text-slate-500 font-medium">
+                          EMD (Security)
+                        </div>
                         <div className="text-xs sm:text-sm font-bold text-slate-800 leading-tight mt-0.5">
                           ₹{Number(bid.emdAmount || 0).toLocaleString('en-IN')}
                         </div>
+                        {Number(bid.emdAmount || 0) > 0 && Number(bid.estimatedValue || 0) > 0 ? (
+                          <div className="text-[10px] font-semibold text-slate-500 mt-0.5">
+                            {((Number(bid.emdAmount) / Number(bid.estimatedValue)) * 100)
+                              .toFixed(1)
+                              .replace(/\.0$/, '')}
+                            % refundable
+                          </div>
+                        ) : (
+                          <div className="text-[10px] font-semibold text-emerald-700 mt-0.5">
+                            No EMD
+                          </div>
+                        )}
                       </div>
                     </div>
 

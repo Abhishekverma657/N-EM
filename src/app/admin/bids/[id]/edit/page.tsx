@@ -286,22 +286,45 @@ export default function EditBidPage() {
               />
             </div>
             <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1">Estimated Value (₹)</label>
+              <label className="block text-xs font-semibold text-slate-700 mb-1">
+                Estimated Budget (Est. Value in ₹)
+              </label>
               <input
                 type="number"
                 value={estimatedValue}
                 onChange={(e) => setEstimatedValue(e.target.value)}
                 className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm"
               />
+              {Number(estimatedValue) > 0 &&
+                items.reduce((a, i) => a + Number(i.quantity || 0), 0) > 0 && (
+                  <p className="text-[11px] text-slate-500 mt-1">
+                    Basis: ≈ ₹
+                    {Math.round(
+                      Number(estimatedValue) /
+                        items.reduce((a, i) => a + Number(i.quantity || 0), 0)
+                    ).toLocaleString('en-IN')}{' '}
+                    per {items[0]?.unit || 'Unit'}
+                  </p>
+                )}
             </div>
             <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1">EMD Amount (₹)</label>
+              <label className="block text-xs font-semibold text-slate-700 mb-1">
+                Earnest Money Deposit (EMD — Refundable Security in ₹)
+              </label>
               <input
                 type="number"
                 value={emdAmount}
                 onChange={(e) => setEmdAmount(e.target.value)}
                 className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm"
               />
+              {Number(estimatedValue) > 0 && (
+                <p className="text-[11px] text-slate-500 mt-1">
+                  {((Number(emdAmount || 0) / Number(estimatedValue)) * 100)
+                    .toFixed(1)
+                    .replace(/\.0$/, '')}
+                  % of Est. Budget (Refundable Security Deposit)
+                </p>
+              )}
             </div>
           </div>
         </div>

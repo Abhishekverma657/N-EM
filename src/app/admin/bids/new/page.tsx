@@ -466,20 +466,31 @@ export default function CreateBidPage() {
 
               <div>
                 <label className="block text-xs font-semibold text-slate-700 mb-1">
-                  Estimated Budget (₹)
+                  Estimated Budget (Est. Value in ₹)
                 </label>
                 <input
                   type="number"
                   value={estimatedValue}
                   onChange={(e) => setEstimatedValue(e.target.value)}
-                  placeholder="5000000"
+                  placeholder="1800000"
                   className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm"
                 />
+                <p className="text-[11px] text-slate-500 mt-1">
+                  {Number(estimatedValue) > 0 &&
+                  items.reduce((a, i) => a + Number(i.quantity || 0), 0) > 0
+                    ? `Basis: ≈ ₹${Math.round(
+                        Number(estimatedValue) /
+                          items.reduce((a, i) => a + Number(i.quantity || 0), 0)
+                      ).toLocaleString('en-IN')} per ${items[0]?.unit || 'Unit'} (${items
+                        .reduce((a, i) => a + Number(i.quantity || 0), 0)
+                        .toLocaleString('en-IN')} total)`
+                    : 'Total expected budget (All-Inclusive) for this Work Order.'}
+                </p>
               </div>
 
               <div>
                 <label className="block text-xs font-semibold text-slate-700 mb-1">
-                  Admin Ceiling / Reserve Price (₹)
+                  Maximum Allowed Ceiling / Reserve Price (₹)
                 </label>
                 <input
                   type="number"
@@ -488,19 +499,38 @@ export default function CreateBidPage() {
                   placeholder="Optional max allowed price"
                   className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm"
                 />
+                <p className="text-[11px] text-slate-500 mt-1">
+                  Optional upper limit above which bids are flagged.
+                </p>
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">
-                  EMD Amount (₹)
-                </label>
+                <div className="flex items-center justify-between gap-2 mb-1">
+                  <label className="block text-xs font-semibold text-slate-700">
+                    Earnest Money Deposit (EMD — Security Deposit in ₹)
+                  </label>
+                  {Number(estimatedValue) > 0 && (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setEmdAmount(String(Math.round(Number(estimatedValue) * 0.02)))
+                      }
+                      className="text-[10px] font-bold text-[#bd171c] hover:underline cursor-pointer"
+                    >
+                      Set 2% (₹{Math.round(Number(estimatedValue) * 0.02).toLocaleString('en-IN')})
+                    </button>
+                  )}
+                </div>
                 <input
                   type="number"
                   value={emdAmount}
                   onChange={(e) => setEmdAmount(e.target.value)}
-                  placeholder="100000"
+                  placeholder="36000"
                   className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm"
                 />
+                <p className="text-[11px] text-slate-500 mt-1">
+                  Refundable security deposit (usually 1%–2% of Est. Budget; enter 0 if not required).
+                </p>
               </div>
             </div>
 
@@ -508,7 +538,7 @@ export default function CreateBidPage() {
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-4 border-t border-slate-100">
                 <div>
                   <label className="block text-xs font-semibold text-slate-700 mb-1">
-                    RA Min Decrement (₹)
+                    Reverse Auction (RA) Minimum Decrement (₹)
                   </label>
                   <input
                     type="number"
@@ -753,10 +783,10 @@ export default function CreateBidPage() {
             <h2 className="text-base font-bold text-[#232021]">
               Eligibility Criteria &amp; Commercial Terms
             </h2>
-            <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
               <div>
                 <label className="block text-xs font-semibold text-slate-700 mb-1">
-                  Min Turnover (₹ Lakhs)
+                  Minimum Annual Turnover (₹ Lakhs)
                 </label>
                 <input
                   type="number"
@@ -768,7 +798,7 @@ export default function CreateBidPage() {
               </div>
               <div>
                 <label className="block text-xs font-semibold text-slate-700 mb-1">
-                  Min Experience (Years)
+                  Minimum Past Experience (Years)
                 </label>
                 <input
                   type="number"
@@ -780,7 +810,7 @@ export default function CreateBidPage() {
               </div>
               <div>
                 <label className="block text-xs font-semibold text-slate-700 mb-1">
-                  Bid Validity (Days)
+                  Bid Offer Validity Period (Days)
                 </label>
                 <input
                   type="number"
@@ -792,7 +822,7 @@ export default function CreateBidPage() {
               </div>
               <div>
                 <label className="block text-xs font-semibold text-slate-700 mb-1">
-                  Warranty / DLP (Months)
+                  Warranty / Defect Liability Period (DLP — Months)
                 </label>
                 <input
                   type="number"
@@ -810,7 +840,7 @@ export default function CreateBidPage() {
                 checked={allowMsmeExemption}
                 onChange={(e) => setAllowMsmeExemption(e.target.checked)}
               />
-              Allow MSME / Startup EMD &amp; Turnover Exemption
+              Allow MSME (Micro, Small &amp; Medium Enterprises) / Startup EMD &amp; Turnover Exemption
             </label>
 
             <div>
